@@ -1,6 +1,6 @@
 ---
-description: Full multi-agent review of a data pipeline - correctness, data quality, security and deployment - consolidated into one prioritized report.
-argument-hint: "[path to the pipeline, job or project folder]"
+description: Full multi-agent review of a data pipeline - correctness, joins, data quality, modeling, dbt, orchestration, security and deployment - consolidated into one prioritized report.
+argument-hint: "[path to the pipeline, job, DAG or project folder]"
 ---
 
 # Review a data pipeline
@@ -9,13 +9,16 @@ Target: $ARGUMENTS (if empty, use the files changed on the current branch compar
 
 ## Steps
 
-1. **Scope.** List the files that make up the pipeline: notebooks or Python/SQL sources, dbt models, job or bundle definitions, CI/CD files, grants. Summarize in 3-5 lines what the pipeline does (sources → layers → targets, orchestrator, schedule).
+1. **Context.** Read `DATA_PLATFORM.md` if it exists. List the files that make up the pipeline: SQL, notebooks, Python/PySpark, dbt models and YAML, DAGs and their config, job or bundle definitions, CI/CD files, grants. Summarize in 3 to 5 lines what the pipeline does (sources → layers → targets, platform, orchestrator, schedule).
 
-2. **Review in parallel.** Launch these agents at the same time, each with the scope summary and the file list:
-   - `senior-data-engineer`: correctness, idempotency, incremental logic, performance.
-   - `data-quality-engineer`: grain, keys and missing validations.
+2. **Review in parallel.** Launch these agents at the same time, each with the context summary and the file list:
+   - `senior-data-engineer`: correctness, idempotency, incremental logic, joins, performance.
+   - `data-quality-engineer`: grain, keys, join cardinality and missing validations.
    - `governance-security`: grants, secrets and sensitive data.
-   - `platform-engineer`: only if bundle, job, cluster or CI/CD files are in scope.
+   - `data-modeler`: only if tables or marts are created or changed.
+   - `dbt-engineer`: only if dbt files are in scope.
+   - `orchestration-engineer`: only if DAGs, jobs or schedules are in scope.
+   - `platform-engineer`: only if bundles, infrastructure or CI/CD files are in scope.
 
 3. **Consolidate.** Merge the findings into one report:
    - Remove duplicates (keep the most specific one).
