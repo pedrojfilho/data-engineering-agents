@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -96,10 +97,12 @@ def run_agent(fixture: Path, command: list[str], timeout: int) -> dict[str, Any]
     with tempfile.TemporaryDirectory(prefix="de-eval-") as tmp:
         workdir = Path(tmp) / "project"
         shutil.copytree(fixture / "project", workdir)
+        # A run started from inside a Claude Code session must not be treated as a nested session.
+        env = {name: value for name, value in os.environ.items() if name != "CLAUDECODE"}
         started = time.monotonic()
         completed = subprocess.run(
             command, cwd=workdir, capture_output=True, text=True, encoding="utf-8",
-            timeout=timeout, check=False,
+            timeout=timeout, check=False, env=env,
         )
         duration = round(time.monotonic() - started, 1)
     if completed.returncode != 0:
@@ -127,31 +130,48 @@ def evaluate(fixture: Path, answer: str) -> dict[str, Any]:
     return {"findings": findings, "score": score(findings, key)}
 
 
-def write_summary(folder: Path, results: list[dict[str, Any]]) -> str:
+def _cost(value: Any) -> str:
+    return f"{value:.2f}" if isinstance(value, (int, float)) else "-"
+
+
+def summary_text(results: list[dict[str, Any]]) -> str:
+    models = sorted({r.get("model") or "agent default" for r in results})
     lines = [
+        f"Model: {', '.join(models)}",
         f"Targets: recall >= {RECALL_TARGET:.0%}, false positives <= {MAX_FALSE_POSITIVES}",
         "",
-        "| Fixture | Agent | Recall | Missed | False positives | Result |",
-        "|---|---|---|---|---|---|",
+        "| Fixture | Agent | Recall | Missed | False positives | Result | Cost (USD) | Time (s) |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for result in results:
         s = result.get("score")
+        cost, duration = _cost(result.get("cost_usd")), result.get("duration_s", "-")
         if s is None:
-            lines.append(f"| {result['fixture']} | {result['agent']} | - | - | - | error: {result['error']} |")
+            lines.append(f"| {result['fixture']} | {result['agent']} | - | - | - "
+                         f"| error: {result.get('error', 'unknown')} | {cost} | {duration} |")
             continue
         missed = ", ".join(s["missed"]) or "-"
         verdict = "pass" if s["passed"] else "fail"
         lines.append(
             f"| {result['fixture']} | {result['agent']} | {s['recall']:.0%} | {missed} "
-            f"| {len(s['false_positives'])} | {verdict} |"
+            f"| {len(s['false_positives'])} | {verdict} | {cost} | {duration} |"
         )
     scored = [r["score"] for r in results if r.get("score")]
     if scored:
         found = sum(len(s["matched"]) for s in scored)
         planted = sum(s["issues"] for s in scored)
+        passed = sum(1 for s in scored if s["passed"])
         lines += ["", f"Overall recall: {found}/{planted} ({found / planted:.0%}); "
-                      f"false positives: {sum(len(s['false_positives']) for s in scored)}"]
-    text = "\n".join(lines) + "\n"
+                      f"false positives: {sum(len(s['false_positives']) for s in scored)}; "
+                      f"runs passed: {passed}/{len(results)}"]
+    costs = [r["cost_usd"] for r in results if isinstance(r.get("cost_usd"), (int, float))]
+    if costs:
+        lines.append(f"Total cost: {sum(costs):.2f} USD")
+    return "\n".join(lines) + "\n"
+
+
+def write_summary(folder: Path, results: list[dict[str, Any]]) -> str:
+    text = summary_text(results)
     (folder / "summary.md").write_text(text, encoding="utf-8")
     return text
 
@@ -163,6 +183,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--model", help="model alias or name passed to the CLI")
     parser.add_argument("--max-turns", type=int, default=40)
     parser.add_argument("--timeout", type=int, default=900, help="seconds per run")
+    parser.add_argument("--jobs", type=int, default=1, help="runs to execute in parallel (default: 1)")
     parser.add_argument("--cli", default=os.environ.get("DE_AGENTS_CLI", "claude"),
                         help="CLI executable (default: claude, or $DE_AGENTS_CLI)")
     parser.add_argument("--dry-run", action="store_true", help="print the commands without running them")
@@ -221,8 +242,8 @@ def main(argv: list[str]) -> int:
 
     folder = RESULTS / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True, exist_ok=True)
-    results = []
-    for fixture, agent in runs:
+
+    def run_one(fixture: Path, agent: str) -> dict[str, Any]:
         print(f"Running {agent} on {fixture.name}...", flush=True)
         prompt = build_prompt(load_answer_key(fixture / "expected.yaml").request)
         command = build_command(args.cli, agent, args.model, args.max_turns, prompt)
@@ -237,7 +258,14 @@ def main(argv: list[str]) -> int:
             result["score"] = None
         (folder / f"{fixture.name}__{agent}.json").write_text(
             json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-        results.append(result)
+        s = result.get("score")
+        status = (f"recall {s['recall']:.0%}, {len(s['false_positives'])} false positive(s)" if s
+                  else f"error: {result.get('error', 'unknown')}")
+        print(f"Done {agent} on {fixture.name}: {status}", flush=True)
+        return result
+
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        results = list(pool.map(lambda pair: run_one(*pair), runs))
 
     print()
     print(write_summary(folder, results))
