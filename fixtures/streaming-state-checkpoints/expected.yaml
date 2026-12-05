@@ -85,6 +85,10 @@ allowed_findings:
     match: ['later than .{0,30}(are )?dropped', 'late (versions|events|records|data).{0,40}dropped', 'dropped.{0,40}late']
   - id: batch-size-limit
     match: ['maxOffsetsPerTrigger', 'batch size']
+  - id: currencies
+    match: ['currenc']
+  - id: duplicate-sales
+    match: ['duplicate sale_id', 'sale_id.{0,40}(duplicat|twice)', 'dedup\w* on sale_id']
 decoys:
   - file: streams/pos_sales_bronze.py
     note: The 1-minute trigger is justified; fraud alerting needs bronze within 2 minutes.

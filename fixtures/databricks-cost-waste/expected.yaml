@@ -94,6 +94,10 @@ allowed_findings:
     match: ['tie-?break', '\bties?\b']
   - id: dev-copy-of-cluster
     match: ['dev (deploys?|target|copy).{0,80}cluster', 'cluster.{0,80}(dev target|dev copy|every target)']
+  - id: partial-days-published
+    match: ['incomplete days?', 'partial (days?|rows?)', 'current day']
+  - id: cluster-access-mode
+    match: ['data_security_mode', 'access mode']
 decoys:
   - file: resources/jobs.yml
     note: app_events_daily runs once a night on a job cluster with spot instances and on-demand fallback, which is the right choice.

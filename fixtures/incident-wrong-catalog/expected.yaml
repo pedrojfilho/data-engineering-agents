@@ -104,9 +104,12 @@ allowed_findings:
   - id: segment-only-changes
     match: ['segment.{0,80}(never|miss|not (merged|picked|captured)|ignored|unchanged)']
   - id: merge-source-uniqueness
-    match: ['(merge source|source rows?).{0,60}unique', 'unique.{0,40}(per|by) customer_id']
+    match: ['(merge source|source rows?).{0,60}unique', 'unique.{0,40}(per|by) customer_id',
+            'one (source )?row per customer']
   - id: shared-workspace-path
     match: ['/Workspace/Shared', 'shared (workspace )?folder']
+  - id: changes-after-the-run
+    match: ['changes? (made |arriving )?after', 'after the 05:00 run', 'late(-arriving)? changes']
 decoys:
   - file: databricks.yml
     note: The catalog variable and run_as are set correctly for both targets.

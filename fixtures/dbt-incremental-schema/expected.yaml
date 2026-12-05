@@ -69,6 +69,10 @@ allowed_findings:
     match: ['partition', 'cluster', 'liquid', 'zorder']
   - id: contract
     match: ['contract']
+  - id: staging-dedup-over-history
+    match: ['full[- ]history', 'all (the )?raw data', 'cost grows with history']
+  - id: staging-key-tests
+    match: ['stg_events.{0,60}(tests?|unique|not_null)', '(unique|not_null).{0,60}event_id']
 decoys:
   - file: models/staging/stg_events.sql
     note: The deduplication with qualify row_number() over event_id ordered by _ingested_at is correct.

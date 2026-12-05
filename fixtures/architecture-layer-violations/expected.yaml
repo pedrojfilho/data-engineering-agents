@@ -83,6 +83,8 @@ allowed_findings:
     match: ['environment', '\bdev\b', '\bqa\b']
   - id: finance-dataset-mixes-sources
     match: ['fct_revenue.{0,80}fct_orders', 'fct_orders.{0,80}fct_revenue']
+  - id: campaigns-without-producer
+    match: ['silver\.crm\.campaigns']
 decoys:
   - file: bi/datasets.yml
     note: The Finance Revenue dataset reading gold.sales.fct_orders is allowed; domains may read each other's gold.
