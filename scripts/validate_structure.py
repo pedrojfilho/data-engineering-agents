@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the repository structure: plugin manifests, agents and skills.
+"""Validate the repository structure: plugin manifests, agents, skills, commands and hooks.
 
 Usage:
     python scripts/validate_structure.py [repo_root]
@@ -150,6 +150,60 @@ def validate_agent_references(command: Path, root: Path, agent_names: set[str]) 
     ]
 
 
+HOOK_EVENTS = {
+    "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "UserPromptSubmit",
+    "Notification", "Stop", "SubagentStart", "SubagentStop", "PreCompact", "SessionStart", "SessionEnd",
+}
+PLAIN_MATCHER = re.compile(r"^[A-Za-z0-9_\- ,|]*$")
+PLUGIN_PATH = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)")
+
+
+def validate_hooks(root: Path) -> tuple[list[str], int]:
+    """hooks/hooks.json: known events, valid matchers, command handlers whose scripts exist."""
+    path = root / "hooks" / "hooks.json"
+    if not path.exists():
+        return [], 0
+    rel = path.relative_to(root)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"{rel}: invalid JSON ({exc})"], 0
+    events = data.get("hooks") if isinstance(data, dict) else None
+    if not isinstance(events, dict):
+        return [f"{rel}: missing 'hooks' object"], 0
+    errors: list[str] = []
+    handlers = 0
+    for event, groups in events.items():
+        if event not in HOOK_EVENTS:
+            errors.append(f"{rel}: unknown hook event '{event}'")
+            continue
+        if not isinstance(groups, list):
+            errors.append(f"{rel}: '{event}' must be a list")
+            continue
+        for group in groups:
+            matcher = group.get("matcher", "") if isinstance(group, dict) else ""
+            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
+                errors.append(f"{rel}: every '{event}' entry needs a 'hooks' list")
+                continue
+            if not PLAIN_MATCHER.match(matcher):
+                try:
+                    re.compile(matcher)
+                except re.error as exc:
+                    errors.append(f"{rel}: invalid matcher '{matcher}' ({exc})")
+            for handler in group["hooks"]:
+                handlers += 1
+                if not isinstance(handler, dict) or handler.get("type") != "command":
+                    continue
+                command = handler.get("command")
+                if not isinstance(command, str) or not command.strip():
+                    errors.append(f"{rel}: '{event}' handler without a command")
+                    continue
+                for target in PLUGIN_PATH.findall(command):
+                    if not (root / target).is_file():
+                        errors.append(f"{rel}: '{event}' runs missing file '{target}'")
+    return errors, handlers
+
+
 def _list_markdown(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
@@ -173,7 +227,9 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     for command in commands:
         errors.extend(validate_command(command, root))
         errors.extend(validate_agent_references(command, root, agent_names))
-    return errors, {"agents": len(agents), "skills": len(skills), "commands": len(commands)}
+    hook_errors, hooks = validate_hooks(root)
+    errors.extend(hook_errors)
+    return errors, {"agents": len(agents), "skills": len(skills), "commands": len(commands), "hooks": hooks}
 
 
 def main(argv: list[str]) -> int:
@@ -186,7 +242,7 @@ def main(argv: list[str]) -> int:
         return 1
     print(
         f"OK: manifests valid, {counts['agents']} agent(s), "
-        f"{counts['skills']} skill(s), {counts['commands']} command(s)."
+        f"{counts['skills']} skill(s), {counts['commands']} command(s), {counts['hooks']} hook(s)."
     )
     return 0
 

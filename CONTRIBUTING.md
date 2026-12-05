@@ -54,6 +54,12 @@ Thanks for helping data engineers work better with AI agents!
 3. Keep hints out of the project files: no comments that point at the planted issues.
 4. Run the agent on it with `python evals/run_eval.py --fixture <fixture-name>` and adjust the patterns if the agent describes an issue in words they do not cover.
 
+## Adding a hook
+
+1. Put the script in `hooks/scripts/` (Python, standard library only) and register it in `hooks/hooks.json` with the command `sh "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.sh" "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<script>.py"`.
+2. A hook reads the event as JSON on stdin, answers with JSON on stdout and always exits 0. It must never break a session: ignore input it does not understand and skip when a tool it needs is missing.
+3. Give it an environment variable to turn it off, document it in [`hooks/README.md`](hooks/README.md) and test it in `tests/test_hooks.py`. Never write realistic credentials in tests: assemble fake values at run time, or the secret scan will (rightly) fail.
+
 ## Before opening a PR
 
 ```bash

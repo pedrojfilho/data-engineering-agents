@@ -1,3 +1,3 @@
 # Rules
 
-Shared conventions: naming, medallion layers, SQL style. Coming in Phase 3.
+Shared conventions (naming, medallion layers, SQL style) as opt-in project rules. Not started yet; see the [roadmap](../docs/ROADMAP.md).

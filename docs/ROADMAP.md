@@ -28,13 +28,14 @@
 - Fixture validation and scorer tests in CI
 - Targets: recall ≥ 80%, ≤ 2 false positives per review
 
-## Phase 4: More coverage
+## Phase 4: More coverage (in progress)
 - Fixtures for the agents without one yet: `data-architect`, `platform-engineer`, `dataops-sre`, `tech-writer`
 - Agents: `spark-performance-tuner`, `finops-optimizer`, `streaming-engineer`
 - Skills: Snowflake patterns, Microsoft Fabric, AWS (Glue, Redshift, Athena), semantic layer, streaming
-- Hooks: guard destructive SQL on production targets, secret detection, `sqlfluff`/`ruff` after edits
+- ✅ Hooks: production guard for destructive SQL and commands, secret detection, `ruff`/`sqlfluff` after edits
 
 ## Phase 5: Real-world pilot and launch
 - Baseline eval results per agent and model, published in the docs
+- Rules: shared conventions (naming, layers, SQL style) as opt-in project rules
 - Use in day-to-day work, tune prompts and skills from real misses and false positives
 - Public marketplace release, docs in EN and PT, demo
