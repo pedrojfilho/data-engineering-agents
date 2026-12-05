@@ -89,6 +89,17 @@ class ValidateFixturesTest(unittest.TestCase):
         self.repo.add_fixture(key=GOOD_KEY.replace("file: jobs/job.py\n    severity", "file: jobs/missing.py\n    severity"))
         self.assertHasError("file 'jobs/missing.py' not found")
 
+    def test_issue_may_list_several_files(self):
+        self.repo.add_fixture(
+            key=GOOD_KEY.replace("file: jobs/job.py\n    severity", "file: [jobs/job.py, jobs/other.py]\n    severity"),
+            files={"jobs/job.py": "rows = df.collect()\n", "jobs/other.py": "x = 1\n"})
+        self.assertEqual(self.errors(), [])
+
+    def test_every_listed_file_must_exist(self):
+        self.repo.add_fixture(
+            key=GOOD_KEY.replace("file: jobs/job.py\n    severity", "file: [jobs/job.py, jobs/gone.py]\n    severity"))
+        self.assertHasError("file 'jobs/gone.py' not found")
+
     def test_invalid_pattern(self):
         self.repo.add_fixture(key=GOOD_KEY.replace("- 'driver'", "- 'driver('"))
         self.assertHasError("invalid pattern")
@@ -110,6 +121,14 @@ class ValidateFixturesTest(unittest.TestCase):
     def test_unknown_key_is_reported(self):
         self.repo.add_fixture(key=GOOD_KEY + "expected_recall: 0.9\n")
         self.assertHasError("unknown key(s) expected_recall")
+
+    def test_request_is_optional_text(self):
+        self.repo.add_fixture(key=GOOD_KEY + "request: Investigate the failed run of the job.\n")
+        self.assertEqual(self.errors(), [])
+
+    def test_empty_request_is_reported(self):
+        self.repo.add_fixture(key=GOOD_KEY + "request: ''\n")
+        self.assertHasError("'request' must be a non-empty string")
 
     def test_answer_key_must_not_be_inside_project(self):
         self.repo.add_fixture(files={"jobs/job.py": "x = 1\n", "expected.yaml": "leak"})

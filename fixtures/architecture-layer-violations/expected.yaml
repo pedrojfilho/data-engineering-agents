@@ -1,0 +1,87 @@
+fixture: architecture-layer-violations
+description: >
+  Pipeline inventory, a marketing gold model and the Power BI dataset list of a Databricks platform
+  with a documented layer standard. Tests whether an architecture review finds structural problems:
+  layer violations, duplicated ingestion, a metric defined twice and an unowned data product.
+agents:
+  - data-architect
+issues:
+  - id: gold-built-from-bronze
+    file: [pipelines/marketing_revenue.sql, pipelines/inventory.yml]
+    severity: high
+    summary: >
+      gold.marketing.campaign_revenue is built directly from bronze.marketing.shop_orders, skipping the
+      cleaned and deduplicated silver tables that the layer standard requires gold pipelines to use.
+    match:
+      - 'from bronze'
+      - 'reads? (directly )?(from )?bronze'
+      - 'skip(s|ping)? (the )?silver'
+      - 'bypass(es|ing)? (the )?silver'
+      - 'layer (violation|standard|rule)'
+      - 'gold.{0,40}bronze'
+  - id: duplicate-source-ingestion
+    file: pipelines/inventory.yml
+    severity: high
+    summary: >
+      mkt_orders_extract extracts orders from the shop database a second time, although every source is
+      ingested once by the platform team and the shop database owners agreed to one extraction per night.
+    match:
+      - 'mkt_orders_extract'
+      - 'second (extraction|copy|ingestion|extract)'
+      - '(ingest|extract)\w* .{0,30}(twice|again|separately|more than once)'
+      - 'duplicat\w* (ingestion|extraction|copy|pipeline)'
+      - 'one extraction'
+  - id: bi-reads-silver
+    file: bi/datasets.yml
+    severity: medium
+    summary: >
+      The Sales Operations dataset queries silver.shop tables directly in DirectQuery mode, coupling
+      dashboards to silver, which the standard reserves for gold pipelines; serve it from a gold product.
+    match:
+      - 'silver'
+      - 'sales operations'
+      - 'directquery'
+  - id: conflicting-revenue-definition
+    file: pipelines/marketing_revenue.sql
+    severity: high
+    summary: >
+      Marketing recomputes revenue as gross line amounts, without removing returns or VAT, instead of
+      reusing the governed revenue from gold.finance.fct_revenue, so the two revenue figures will disagree.
+    match:
+      - 'fct_revenue'
+      - 'governed'
+      - 'returns'
+      - '\bvat\b'
+      - 'gross'
+      - '(revenue|metric) definition'
+      - 'single source of truth'
+      - 'different(ly)? (defined|definition)'
+  - id: gold-without-owner-or-sla
+    file: pipelines/inventory.yml
+    severity: medium
+    summary: >
+      sales_orders_gold produces gold.sales.fct_orders, used by sales dashboards and finance, with owner
+      "tbd" and no freshness SLA, although every gold table must have an owner team and an SLA.
+    match:
+      - 'owner'
+      - '\btbd\b'
+      - '\bsla\b'
+      - 'freshness'
+allowed_findings:
+  - id: full-rebuild
+    match: ['create or replace', 'full (rebuild|refresh)', 'incremental']
+  - id: odd-self-join
+    match: ['self[- ]join', 'record_type']
+  - id: time-based-schedule
+    match: ['time-based', 'fixed time', '03:00']
+  - id: campaign-join
+    match: ['utm', 'campaign (key|join|mapping)']
+  - id: governance-extras
+    match: ['lineage', 'data contract', 'catalog', 'documentation']
+  - id: environments
+    match: ['environment', '\bdev\b', '\bqa\b']
+decoys:
+  - file: bi/datasets.yml
+    note: The Finance Revenue dataset reading gold.sales.fct_orders is allowed; domains may read each other's gold.
+  - file: pipelines/inventory.yml
+    note: finance_revenue reading silver to build gold follows the standard.

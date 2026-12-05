@@ -28,8 +28,8 @@
 - Fixture validation and scorer tests in CI
 - Targets: recall ≥ 80%, ≤ 2 false positives per review
 
-## Phase 4: More coverage (in progress)
-- Fixtures for the agents without one yet: `data-architect`, `platform-engineer`, `dataops-sre`, `tech-writer`
+## Phase 4: More coverage ✅
+- ✅ Fixtures for the agents without one yet: `architecture-layer-violations` (`data-architect`), `cicd-bundle-deployment` (`platform-engineer`), `incident-wrong-catalog` (`dataops-sre`), `communication-drafts` (`tech-writer`); an issue may now list several files, and a fixture may carry the request a user would make (such as investigating an incident)
 - ✅ Agents: `spark-performance-tuner`, `finops-optimizer`, `streaming-engineer`, each with a fixture (`spark-pruning-small-files`, `databricks-cost-waste`, `streaming-state-checkpoints`), and the `/de-optimize` command
 - ✅ Skills: `snowflake-patterns`, `microsoft-fabric`, `aws-data-platform` (S3, Glue, Athena, Redshift, Lake Formation), `semantic-layer`; Fabric and AWS added to `platform-equivalents`
 - ✅ Skills: `spark-performance-tuning`, `cost-optimization`, `streaming-patterns`

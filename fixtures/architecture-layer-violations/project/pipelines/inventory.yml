@@ -1,0 +1,41 @@
+pipelines:
+  - name: shop_ingest
+    owner: data-platform
+    schedule: "daily 01:00 UTC"
+    reads: [jdbc://shop/orders, jdbc://shop/order_lines, jdbc://shop/returns, jdbc://shop/customers]
+    writes: [bronze.shop.orders, bronze.shop.order_lines, bronze.shop.returns, bronze.shop.customers]
+
+  - name: shop_silver
+    owner: data-platform
+    schedule: "after shop_ingest"
+    reads: [bronze.shop.orders, bronze.shop.order_lines, bronze.shop.returns, bronze.shop.customers]
+    writes: [silver.shop.orders, silver.shop.order_lines, silver.shop.returns, silver.shop.customers]
+
+  - name: sales_orders_gold
+    owner: tbd
+    schedule: "after shop_silver"
+    reads: [silver.shop.orders, silver.shop.order_lines, silver.shop.customers]
+    writes: [gold.sales.fct_orders]
+    consumers: [sales dashboards, finance reconciliation]
+
+  - name: finance_revenue
+    owner: finance-data
+    sla: "ready by 06:00 UTC"
+    schedule: "after shop_silver"
+    reads: [silver.shop.orders, silver.shop.order_lines, silver.shop.returns]
+    writes: [gold.finance.fct_revenue]
+
+  - name: mkt_orders_extract
+    owner: marketing-data
+    sla: "ready by 07:00 UTC"
+    schedule: "daily 03:00 UTC"
+    reads: [jdbc://shop/orders, jdbc://shop/order_lines]
+    writes: [bronze.marketing.shop_orders]
+
+  - name: mkt_campaign_revenue
+    owner: marketing-data
+    sla: "ready by 07:00 UTC"
+    schedule: "after mkt_orders_extract"
+    reads: [bronze.marketing.shop_orders, silver.crm.campaigns]
+    writes: [gold.marketing.campaign_revenue]
+    code: pipelines/marketing_revenue.sql

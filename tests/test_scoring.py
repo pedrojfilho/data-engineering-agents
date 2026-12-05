@@ -71,6 +71,13 @@ class MatchingTest(unittest.TestCase):
         result = score([finding("collect() on a large table", file=reported)], key)
         self.assertEqual(result["recall"], 1.0)
 
+    def test_issue_with_several_files_matches_any_of_them(self):
+        issue = Issue(id="bronze-read", file=["pipelines/inventory.yml", "pipelines/revenue.sql"],
+                      severity="high", summary="", patterns=compile_patterns(["bronze"]))
+        key = make_key(issue)
+        self.assertEqual(score([finding("gold reads bronze", file="pipelines/revenue.sql")], key)["recall"], 1.0)
+        self.assertEqual(score([finding("gold reads bronze", file="bi/datasets.yml")], key)["recall"], 0.0)
+
     def test_patterns_are_case_insensitive_and_search_description(self):
         key = make_key(make_issue("skew", "jobs/job.py", "skew"))
         result = score([finding("Slow join", description="NULL keys cause SKEW")], key)
@@ -134,7 +141,7 @@ class RealFixturesTest(unittest.TestCase):
         self.assertTrue(keys, "no fixtures found")
         for path in keys:
             key = load_answer_key(path)
-            findings = [{"file": i.file, "title": i.id, "description": i.summary} for i in key.issues]
+            findings = [{"file": i.files[-1], "title": i.id, "description": i.summary} for i in key.issues]
             with self.subTest(fixture=key.fixture):
                 result = score(list(reversed(findings)), key)
                 self.assertEqual(result["recall"], 1.0)

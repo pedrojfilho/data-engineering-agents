@@ -1,0 +1,22 @@
+2026-11-30 05:00:04 UTC INFO  Run 991874412 of job customer_360_daily (job_id 584120339118) triggered by Airflow DAG crm_daily
+2026-11-30 05:00:04 UTC INFO  Run as: sp-crm-jobs-prod
+2026-11-30 05:00:04 UTC INFO  Job parameters: run_date=2026-11-30
+2026-11-30 05:03:38 UTC INFO  Job cluster main ready (16.4.x-scala2.12, 6 x m6gd.2xlarge)
+2026-11-30 05:03:41 UTC INFO  Task load_customer_360 started
+2026-11-30 05:03:41 UTC INFO  Task parameters: --source-catalog qa_crm --target-catalog prod_crm --run-date 2026-11-30
+2026-11-30 05:03:59 UTC WARN  SparkContext: spark.sql.shuffle.partitions is 200 and adaptive query execution is enabled; partitions may be coalesced at runtime
+2026-11-30 05:04:12 UTC WARN  DeltaLog: Delta checkpoint for prod_crm.gold.customer_360 is 11 commits behind; it will be written on the next commit
+2026-11-30 05:04:13 UTC ERROR Task load_customer_360 failed
+Traceback (most recent call last):
+  File "/Workspace/Shared/.bundle/crm/prod/files/src/load_customer_360.py", line 46, in <module>
+    main()
+  File "/Workspace/Shared/.bundle/crm/prod/files/src/load_customer_360.py", line 16, in main
+    customers = spark.table(f"{args.source_catalog}.silver.customers").where(
+pyspark.errors.exceptions.captured.AnalysisException: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
+User does not have USE CATALOG on Catalog 'qa_crm'. SQLSTATE: 42501
+2026-11-30 05:04:13 UTC INFO  Task load_customer_360 finished: FAILED (attempt 1 of 1)
+2026-11-30 05:04:20 UTC INFO  Task publish_snapshot started
+2026-11-30 05:04:20 UTC INFO  Task parameters: --catalog prod_crm --run-date 2026-11-30
+2026-11-30 05:05:02 UTC INFO  Task publish_snapshot finished: SUCCEEDED
+2026-11-30 05:05:03 UTC INFO  Run 991874412 finished: FAILED (1 of 2 tasks failed)
+2026-11-30 05:05:41 UTC ERROR Airflow crm_daily.run_customer_360: AirflowException: Databricks job run 991874412 failed with state FAILED

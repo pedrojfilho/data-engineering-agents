@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    shipments_daily:
+      name: shipments_daily
+      schedule:
+        quartz_cron_expression: "0 0 4 * * ?"
+        timezone_id: UTC
+      email_notifications:
+        on_failure:
+          - logistics-data-alerts@example.com
+      job_clusters:
+        - job_cluster_key: main
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_D8ds_v5
+            num_workers: 4
+            data_security_mode: SINGLE_USER
+      tasks:
+        - task_key: load_shipments
+          job_cluster_key: main
+          python_wheel_task:
+            package_name: logistics
+            entry_point: load_shipments
+            parameters: ["--catalog", "${var.catalog}"]
+          libraries:
+            - whl: ../dist/*.whl

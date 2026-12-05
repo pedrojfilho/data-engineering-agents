@@ -5,7 +5,7 @@ Automated checks that measure each agent against the [fixtures](../fixtures/READ
 For every run, the runner:
 
 1. copies the fixture's `project/` folder (never the answer key) to a temporary folder;
-2. runs the agent there with the Claude Code CLI in non-interactive mode, with this repository loaded as a plugin and only read-only tools (`Read`, `Grep`, `Glob`) allowed;
+2. runs the agent there with the Claude Code CLI in non-interactive mode, with this repository loaded as a plugin and only read-only tools (`Read`, `Grep`, `Glob`) allowed. The prompt starts with the fixture's `request` (what a user would ask, such as investigating an incident or checking drafts) or, by default, asks for a review like a pull request; the instructions that follow are the same for every fixture;
 3. extracts the findings from the JSON block at the end of the answer;
 4. scores them against `expected.yaml`: **recall** (planted issues found) and **false positives** (findings that match no planted issue and no allowed finding).
 

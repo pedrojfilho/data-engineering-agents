@@ -57,6 +57,8 @@ target/
 dbt_packages/
 dbt_modules/
 logs/
+# synthetic run logs are part of some fixtures
+!fixtures/**/logs/
 
 # ---------------------------------------------------------------
 # Airflow

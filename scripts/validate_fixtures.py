@@ -18,7 +18,7 @@ import yaml
 
 NAME_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SEVERITIES = {"high", "medium", "low"}
-TOP_LEVEL_KEYS = {"fixture", "description", "agents", "issues", "allowed_findings", "decoys"}
+TOP_LEVEL_KEYS = {"fixture", "description", "request", "agents", "issues", "allowed_findings", "decoys"}
 ISSUE_KEYS = {"id", "file", "severity", "summary", "match"}
 ALLOWED_KEYS = {"id", "match"}
 DECOY_KEYS = {"file", "note"}
@@ -59,11 +59,15 @@ def _check_id(value: object, seen: set[str], where: str, errors: list[str]) -> N
         seen.add(value)
 
 
-def _check_file(value: object, project: Path, where: str, errors: list[str]) -> None:
-    if not isinstance(value, str) or not value:
-        errors.append(f"{where}: 'file' is required")
-    elif not (project / value).is_file():
-        errors.append(f"{where}: file '{value}' not found in project/")
+def _check_file(value: object, project: Path, where: str, errors: list[str], allow_list: bool = False) -> None:
+    """'file' is a path inside project/; issues may also give a list of paths."""
+    values = value if allow_list and isinstance(value, list) else [value]
+    if not values or not all(isinstance(v, str) and v for v in values):
+        errors.append(f"{where}: 'file' is required" + (" (a path or a list of paths)" if allow_list else ""))
+        return
+    for path in values:
+        if not (project / path).is_file():
+            errors.append(f"{where}: file '{path}' not found in project/")
 
 
 def validate_fixture(folder: Path, agent_names: set[str]) -> tuple[list[str], int]:
@@ -92,6 +96,8 @@ def validate_fixture(folder: Path, agent_names: set[str]) -> tuple[list[str], in
         errors.append(f"{where}: 'fixture' must be '{name}'")
     if not isinstance(data.get("description"), str) or not data["description"].strip():
         errors.append(f"{where}: 'description' is required")
+    if "request" in data and (not isinstance(data["request"], str) or not data["request"].strip()):
+        errors.append(f"{where}: 'request' must be a non-empty string")
 
     agents = data.get("agents")
     if not isinstance(agents, list) or not agents:
@@ -111,7 +117,7 @@ def validate_fixture(folder: Path, agent_names: set[str]) -> tuple[list[str], in
         if not _check_keys(issue, ISSUE_KEYS, item, errors):
             continue
         _check_id(issue.get("id"), ids, item, errors)
-        _check_file(issue.get("file"), project, item, errors)
+        _check_file(issue.get("file"), project, item, errors, allow_list=True)
         if issue.get("severity") not in SEVERITIES:
             errors.append(f"{item}: 'severity' must be one of {', '.join(sorted(SEVERITIES))}")
         summary = issue.get("summary")

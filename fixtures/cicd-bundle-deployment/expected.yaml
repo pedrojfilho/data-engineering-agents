@@ -1,0 +1,95 @@
+fixture: cicd-bundle-deployment
+description: >
+  Databricks Asset Bundle and Azure DevOps pipeline for a project with written delivery rules.
+  Tests whether a platform review finds unsafe promotion to production, missing approvals and checks,
+  personal credentials and production targets configured like development.
+agents:
+  - platform-engineer
+issues:
+  - id: deploys-from-any-branch
+    file: azure-pipelines.yml
+    severity: high
+    summary: >
+      The trigger includes every branch and the deploy stages have no condition on main, so a push to
+      any feature branch deploys to QA and PROD; restrict the trigger or add a main-branch condition.
+    match:
+      - 'any branch'
+      - 'every branch'
+      - 'all branches'
+      - 'feature branch'
+      - 'include:.{0,20}\*'
+      - 'condition'
+      - 'refs/heads/main'
+  - id: prod-without-approval
+    file: azure-pipelines.yml
+    severity: high
+    summary: >
+      deploy_prod is a regular job instead of a deployment job on the databricks-prod environment,
+      so the approval configured on that environment never applies; use a deployment job with the environment.
+    match:
+      - 'approval'
+      - 'databricks-prod'
+      - 'deployment job'
+      - 'environment'
+  - id: personal-access-token
+    file: azure-pipelines.yml
+    severity: high
+    summary: >
+      The pipeline authenticates with a person's token (JOAO_PAT from databricks-personal-tokens)
+      instead of the sc-databricks service connection with workload identity federation.
+    match:
+      - 'personal (access )?token'
+      - '\bpat\b'
+      - 'joao_pat'
+      - 'service connection'
+      - 'sc-databricks'
+      - 'workload identity'
+  - id: no-validation-or-tests
+    file: azure-pipelines.yml
+    severity: medium
+    summary: >
+      Nothing runs databricks bundle validate or pytest before deploying, although pull requests must
+      pass both; add a validation stage that runs on pull requests and before deployment.
+    match:
+      - 'bundle validate'
+      - 'pytest'
+      - '(unit )?tests'
+      - 'validat'
+  - id: prod-in-development-mode
+    file: databricks.yml
+    severity: high
+    summary: >
+      The prod target uses mode development, which prefixes resource names, pauses schedules and
+      deploys a development copy; production needs mode production.
+    match:
+      - 'mode: ?development'
+      - 'development mode'
+      - 'mode.{0,20}production'
+      - 'paus(es|ed) (the )?schedules?'
+  - id: prod-missing-run-as
+    file: databricks.yml
+    severity: high
+    summary: >
+      The prod target has no run_as, so production jobs run as whoever deploys them instead of the
+      sp-logistics-jobs service principal used in QA.
+    match:
+      - 'run_as'
+      - 'run as'
+      - 'sp-logistics-jobs'
+      - 'service principal'
+allowed_findings:
+  - id: cli-install
+    match: ['curl', 'install\.sh', 'pin(ned)? (the )?(cli|version)', 'cli version']
+  - id: hard-coded-hosts
+    match: ['DATABRICKS_HOST', 'hard-?coded host', 'workspace url']
+  - id: artifact-reuse
+    match: ['artifact', 'wheel', 'rebuild']
+  - id: rollback
+    match: ['rollback', 'roll back']
+decoys:
+  - file: azure-pipelines.yml
+    note: The QA stage is a deployment job on the databricks-qa environment, as it should be.
+  - file: databricks.yml
+    note: The qa target runs in production mode as the jobs service principal, with a shared root path.
+  - file: resources/jobs.yml
+    note: The job uses job compute with failure notifications; nothing wrong there.

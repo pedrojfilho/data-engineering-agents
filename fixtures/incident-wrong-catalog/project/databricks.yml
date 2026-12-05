@@ -1,0 +1,30 @@
+bundle:
+  name: crm
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog of the target environment
+
+targets:
+  qa:
+    mode: production
+    workspace:
+      host: https://dbc-11111111-aaaa.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: qa_crm
+    run_as:
+      service_principal_name: aaaaaaaa-1111-2222-3333-444444444444
+
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-22222222-bbbb.cloud.databricks.com
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prod_crm
+    run_as:
+      service_principal_name: bbbbbbbb-5555-6666-7777-888888888888
