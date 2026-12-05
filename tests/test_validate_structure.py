@@ -90,14 +90,14 @@ class ValidateTest(unittest.TestCase):
     def test_empty_repo_is_valid(self):
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 0, "skills": 0, "commands": 0})
+        self.assertEqual(counts, {"agents": 0, "skills": 0, "commands": 0, "hooks": 0})
 
     def test_valid_agent_and_skill(self):
         self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
         self.repo.add_skill("sample-skill", GOOD_SKILL)
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 1, "skills": 1, "commands": 0})
+        self.assertEqual(counts, {"agents": 1, "skills": 1, "commands": 0, "hooks": 0})
 
     def test_agent_readme_is_ignored(self):
         self.repo.add_agent("README.md", "# Agents")
@@ -191,6 +191,47 @@ class ValidateTest(unittest.TestCase):
         errors, _ = validate(self.repo.root)
         self.assertEqual(len(errors), 1)
         self.assertIn("unknown skill 'ghost-skill'", errors[0])
+
+
+class ValidateHooksTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = RepoFixture()
+        (self.repo.root / "hooks" / "scripts").mkdir(parents=True)
+        (self.repo.root / "hooks" / "scripts" / "guard.py").write_text("", encoding="utf-8")
+
+    def tearDown(self):
+        self.repo.cleanup()
+
+    def write_hooks(self, event="PreToolUse", matcher="Bash", script="hooks/scripts/guard.py"):
+        config = {"hooks": {event: [{"matcher": matcher, "hooks": [
+            {"type": "command", "command": f'python "${{CLAUDE_PLUGIN_ROOT}}/{script}"'}]}]}}
+        (self.repo.root / "hooks" / "hooks.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def test_valid_hooks(self):
+        self.write_hooks(matcher="^(Bash|mcp__.*)$")
+        errors, counts = validate(self.repo.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts["hooks"], 1)
+
+    def test_missing_script(self):
+        self.write_hooks(script="hooks/scripts/missing.py")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("missing file 'hooks/scripts/missing.py'" in e for e in errors))
+
+    def test_unknown_event(self):
+        self.write_hooks(event="BeforeToolUse")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("unknown hook event 'BeforeToolUse'" in e for e in errors))
+
+    def test_invalid_matcher(self):
+        self.write_hooks(matcher="^(Bash")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("invalid matcher" in e for e in errors))
+
+    def test_invalid_json(self):
+        (self.repo.root / "hooks" / "hooks.json").write_text("{bad", encoding="utf-8")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("invalid JSON" in e for e in errors))
 
 
 if __name__ == "__main__":
