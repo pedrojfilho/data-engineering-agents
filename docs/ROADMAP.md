@@ -35,8 +35,9 @@
 - ✅ Skills: `spark-performance-tuning`, `cost-optimization`, `streaming-patterns`
 - ✅ Hooks: production guard for destructive SQL and commands, secret detection, `ruff`/`sqlfluff` after edits
 
-## Phase 5: Real-world pilot and launch
-- Baseline eval results per agent and model, published in the docs
+## Phase 5: Real-world pilot and launch (in progress)
+- ✅ First eval baseline with Sonnet, published in [`evals/BASELINE.md`](../evals/BASELINE.md); the runner gained parallel runs, cost reporting, duplicates and `--rescore`
+- Baselines for Haiku and Opus, repeated runs to measure the spread, and harder fixtures
 - Rules: shared conventions (naming, layers, SQL style) as opt-in project rules
 - Use in day-to-day work, tune prompts and skills from real misses and false positives
 - Public marketplace release, docs in EN and PT, demo

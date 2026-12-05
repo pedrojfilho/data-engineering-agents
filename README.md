@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a Spark performance tuner, a FinOps optimizer, a streaming engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 4 complete.** 13 agents, 32 skills, 12 commands and 3 guardrail hooks; every agent is measured by at least one of 13 synthetic fixtures with 67 planted issues. A real-world pilot and the first eval baseline are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 5 in progress.** 13 agents, 32 skills, 12 commands and 3 guardrail hooks; every agent is measured by at least one of 13 synthetic fixtures with 67 planted issues. First [eval baseline](evals/BASELINE.md) with Sonnet: 100% of the planted issues found, 14 of 15 runs within the false-positive target. Shared rules and a real-world pilot are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -99,7 +99,7 @@ Three hooks run around the assistant's tool calls ([details and settings](hooks/
 
 ## How the agents are tested
 
-Each agent is measured against [fixtures](fixtures/README.md): small synthetic projects with planted issues (join fan-out, SCD2 joins, incremental models losing late data, jobs hard-coded to PROD, over-permissive grants, hash keys that differ between platforms, unsafe deployment pipelines, incident notes that blame the wrong cause, messages that contradict the facts...) and an answer key. The [eval runner](evals/README.md) runs an agent on a fixture and scores **recall** (planted issues found) and **false positives**; the target is recall ≥ 80% with at most 2 false positives.
+Each agent is measured against [fixtures](fixtures/README.md): small synthetic projects with planted issues (join fan-out, SCD2 joins, incremental models losing late data, jobs hard-coded to PROD, over-permissive grants, hash keys that differ between platforms, unsafe deployment pipelines, incident notes that blame the wrong cause, messages that contradict the facts...) and an answer key. The [eval runner](evals/README.md) runs an agent on a fixture and scores **recall** (planted issues found) and **false positives**; the target is recall ≥ 80% with at most 2 false positives. The latest results are in the [baseline](evals/BASELINE.md).
 
 ```bash
 python evals/run_eval.py --list
