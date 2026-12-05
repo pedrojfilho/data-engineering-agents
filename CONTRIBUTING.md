@@ -8,6 +8,8 @@ Thanks for helping data engineers work better with AI agents!
 2. **One change per PR.** A new agent, a new skill or a fix. Small PRs get reviewed faster.
 3. **Every agent needs a test.** From Phase 2 on, a new agent must come with a fixture and an eval (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 4. **English for agents and skills**, so they work for everyone. Docs may also have a Portuguese version.
+5. **Generic, not project-specific.** Agents must not hard-code any company's conventions. Project-specific facts come from the user's `DATA_PLATFORM.md` (see the `project-context` skill).
+6. **Agents follow the working method.** Each agent has a `## How you work` section with the six steps of the `working-method` skill.
 
 ## Adding an agent
 
