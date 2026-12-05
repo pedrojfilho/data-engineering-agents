@@ -1,0 +1,35 @@
+resources:
+  jobs:
+    billing_daily:
+      name: billing_daily
+      schedule:
+        quartz_cron_expression: "0 0/15 * * * ?"
+        timezone_id: UTC
+      tasks:
+        - task_key: load_billing
+          existing_cluster_id: ${resources.clusters.shared_analytics.id}
+          notebook_task:
+            notebook_path: ../notebooks/load_billing.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+    app_events_daily:
+      name: app_events_daily
+      schedule:
+        quartz_cron_expression: "0 30 2 * * ?"
+        timezone_id: UTC
+      job_clusters:
+        - job_cluster_key: events_cluster
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_D16ds_v5
+            num_workers: 8
+            azure_attributes:
+              availability: SPOT_WITH_FALLBACK_AZURE
+      tasks:
+        - task_key: build_gold
+          job_cluster_key: events_cluster
+          notebook_task:
+            notebook_path: ../notebooks/app_events_gold.py
+            base_parameters:
+              catalog: ${var.catalog}

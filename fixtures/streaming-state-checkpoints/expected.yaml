@@ -1,0 +1,87 @@
+fixture: streaming-state-checkpoints
+description: >
+  Three Spark Structured Streaming jobs on Databricks reading Kafka: a bronze ingestion, a windowed
+  aggregation and an order history. Tests whether a streaming review finds problems that appear on
+  restarts, retries, late data and outages, and a stream that runs far more often than its consumers need.
+agents:
+  - streaming-engineer
+issues:
+  - id: checkpoint-in-tmp
+    file: streams/pos_sales_bronze.py
+    severity: high
+    summary: >
+      The checkpoint is written to /tmp/checkpoints on the driver's local disk, which is lost when the
+      cluster restarts, so the stream starts over from the earliest offsets and duplicates bronze;
+      use the checkpoint volume from the conventions.
+    match:
+      - '/tmp'
+      - 'local (disk|storage|file ?system)'
+      - 'checkpoint'
+      - 'durable storage'
+  - id: fail-on-data-loss-disabled
+    file: streams/pos_sales_bronze.py
+    severity: high
+    summary: >
+      failOnDataLoss is false, so when offsets expire after the 7-day retention (for example after a
+      long outage) the stream silently skips the lost events instead of failing; keep it true and alert.
+    match:
+      - 'failOnDataLoss'
+      - 'data loss'
+      - 'silently (skip|drop|lose)'
+      - 'offsets? (expire|out of range|lost)'
+  - id: aggregation-without-watermark
+    file: streams/store_sales_agg.py
+    severity: high
+    summary: >
+      The windowed aggregation has no watermark, so the state keeps every window forever and grows
+      until the job slows down and fails; add withWatermark on event_ts (at least 30 minutes for late events).
+    match:
+      - 'watermark'
+      - 'state (grows|keeps growing|will grow|is never)'
+      - 'unbounded state'
+      - 'state.{0,30}(forever|unbounded|indefinitely)'
+  - id: always-on-for-hourly-consumers
+    file: streams/store_sales_agg.py
+    severity: medium
+    summary: >
+      The aggregation runs non-stop (processingTime 0 seconds) on a dedicated 8-worker cluster while the
+      dashboards refresh once an hour; run it on a schedule with trigger(availableNow=True) instead.
+    match:
+      - 'availableNow'
+      - 'always[- ]on'
+      - '24/7'
+      - 'non-?stop'
+      - 'continuous(ly)?'
+      - 'once an hour'
+      - 'hourly'
+      - 'processingTime'
+  - id: non-idempotent-foreachbatch
+    file: streams/orders_silver.py
+    severity: high
+    summary: >
+      foreachBatch appends each batch with mode("append"); when a batch is retried after a failure the
+      same order versions are written twice; MERGE on order_id and version, or use txnAppId and txnVersion.
+    match:
+      - 'idempoten'
+      - 'append'
+      - 'retr(y|ied|ies)'
+      - 'txnAppId'
+      - 'duplicat'
+allowed_findings:
+  - id: monitoring
+    match: ['monitor', 'alert', '\blag\b', 'listener']
+  - id: schema-handling
+    match: ['schema registry', 'schema evolution', 'from_json', 'malformed', 'corrupt', 'quarantine', 'dead[- ]letter']
+  - id: state-store
+    match: ['rocksdb', 'state store']
+  - id: secrets-and-config
+    match: ['environment variable', 'KAFKA_BOOTSTRAP', 'secret']
+  - id: small-files
+    match: ['small files', 'optimize', 'compaction']
+decoys:
+  - file: streams/pos_sales_bronze.py
+    note: The 1-minute trigger is justified; fraud alerting needs bronze within 2 minutes.
+  - file: streams/store_sales_agg.py
+    note: The MERGE in foreachBatch on window_start and store_id is idempotent.
+  - file: streams/orders_silver.py
+    note: dropDuplicatesWithinWatermark with a 1-hour watermark is the right deduplication for redelivered messages.

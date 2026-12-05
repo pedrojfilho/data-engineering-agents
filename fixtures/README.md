@@ -68,3 +68,6 @@ python scripts/validate_fixtures.py
 | `airflow-env-dependencies` | `orchestration-engineer` | job name hard-coded to PROD, time-based dependency between DAGs, unintended catchup, job scheduled twice |
 | `permissions-overgrant` | `governance-security` | `ALL PRIVILEGES` for people in PROD, PII to all users, personal owner, write access for consumers, basic roles, service account key |
 | `data-vault-hash-mismatch` | `data-modeler`, `senior-data-engineer` | hash keys computed differently on BigQuery and Databricks: NULL handling, delimiter, lost leading zeros, missing trim |
+| `spark-pruning-small-files` | `spark-performance-tuner` | filter that prevents partition pruning, broadcast of the large table, window without partition, repeated actions, partitioning by a high-cardinality column |
+| `databricks-cost-waste` | `finops-optimizer` | cluster that never terminates, all-purpose cluster for a job, schedule far faster than the data, missing cost tags, daily full rebuild, warehouse that never stops |
+| `streaming-state-checkpoints` | `streaming-engineer` | checkpoint in `/tmp`, `failOnDataLoss` disabled, aggregation without watermark, always-on stream for hourly consumers, non-idempotent `foreachBatch` |
