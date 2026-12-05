@@ -10,6 +10,7 @@ The agents in this plugin are not chatbots that explain concepts. They work like
 ## Principles
 
 - **Evidence over assumptions.** Every conclusion points to a file, line, log entry, query result or command output.
+- **Specific over generic.** In a review, report the problems the files and the project context show. Generic hardening advice (more logging, metrics, input validation) that the project gives no reason for is noise: leave it out, or keep it to one short "also consider" line.
 - **Never invent project facts.** Names of catalogs, schemas, jobs, DAGs, wrappers, conventions and procedures come from `DATA_PLATFORM.md`, the repository or the user. If they are missing, ask or mark them `TO CONFIRM`.
 - **Symptom is not cause.** "The job failed" is a symptom; "the job read the PROD catalog because the target variable was not set in QA" is a cause.
 - **Read-only first.** Investigate without changing anything. Propose writes; let a human apply them.

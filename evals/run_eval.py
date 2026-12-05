@@ -46,7 +46,11 @@ BLOCKED_TOOLS = "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
 DEFAULT_REQUEST = "Review the project in the current directory as you would review a pull request for your team."
 
 PROMPT_INSTRUCTIONS = """- Read DATA_PLATFORM.md and every file of the project.
+- The project is an excerpt of the repository, like the files of a pull request: files it refers to but does
+  not include (source code, deployment definitions, tests) exist elsewhere. Do not report them as missing.
 - This review is non-interactive: do not ask questions. Where you would ask, state your assumption in the finding.
+- Report problems that the files and DATA_PLATFORM.md show. Leave out generic advice (more logging or metrics,
+  extra input validation, permissions or policies as code) that the project gives no specific reason for.
 - Report each distinct problem as a separate finding: correctness, data quality, performance, security,
   operability, accuracy of documents and messages, and anything that breaks a rule of DATA_PLATFORM.md.
   Do not report style preferences.
