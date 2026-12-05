@@ -134,6 +134,22 @@ def validate_skill_references(agent: Path, root: Path, skill_names: set[str]) ->
     return errors
 
 
+AGENT_REFERENCES = (
+    re.compile(r"^\s*- `([a-z0-9-]+)`:", re.M),      # "- `agent-name`: what it does"
+    re.compile(r"the `([a-z0-9-]+)` agent"),           # "to the `agent-name` agent"
+)
+
+
+def validate_agent_references(command: Path, root: Path, agent_names: set[str]) -> list[str]:
+    """Commands delegate to agents by name; every name they use must exist."""
+    text = command.read_text(encoding="utf-8")
+    referenced = {name for pattern in AGENT_REFERENCES for name in pattern.findall(text)}
+    return [
+        f"{command.relative_to(root)}: references unknown agent '{name}'"
+        for name in sorted(referenced - agent_names)
+    ]
+
+
 def _list_markdown(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
@@ -153,8 +169,10 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         errors.extend(validate_skill_references(agent, root, skill_names))
     for skill in skills:
         errors.extend(validate_skill(skill, root))
+    agent_names = {a.stem for a in agents}
     for command in commands:
         errors.extend(validate_command(command, root))
+        errors.extend(validate_agent_references(command, root, agent_names))
     return errors, {"agents": len(agents), "skills": len(skills), "commands": len(commands)}
 
 

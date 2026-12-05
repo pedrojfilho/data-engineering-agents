@@ -155,6 +155,25 @@ class ValidateTest(unittest.TestCase):
         errors, _ = validate(self.repo.root)
         self.assertTrue(any("kebab-case" in e for e in errors))
 
+    def test_command_references_existing_agent(self):
+        self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
+        self.repo.add_command(
+            "de-sample.md",
+            GOOD_COMMAND + "\n- `sample-reviewer`: reviews.\nDelegate to the `sample-reviewer` agent.\n",
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(errors, [])
+
+    def test_command_references_unknown_agent(self):
+        self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
+        self.repo.add_command(
+            "de-sample.md", GOOD_COMMAND + "\n- `ghost-reviewer`: reviews.\nAsk the `other-ghost` agent.\n"
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(
+            sorted(e.split("'")[1] for e in errors), ["ghost-reviewer", "other-ghost"]
+        )
+
     def test_agent_references_existing_skill(self):
         self.repo.add_skill("sample-skill", GOOD_SKILL)
         self.repo.add_agent(
