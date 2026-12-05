@@ -1,0 +1,99 @@
+fixture: databricks-cost-waste
+description: >
+  Databricks Asset Bundle, notebooks and Terraform for a subscriptions analytics platform.
+  Tests whether a cost review finds idle and misused compute, schedules out of step with the data,
+  a needless full rebuild and missing cost tags, without flagging configuration that is fine.
+agents:
+  - finops-optimizer
+issues:
+  - id: cluster-never-terminates
+    file: resources/clusters.yml
+    severity: high
+    summary: >
+      autotermination_minutes is 0, so the shared-analytics all-purpose cluster (4 to 12 E16 workers)
+      never shuts down and runs nights and weekends; set auto-termination, for example 30 minutes.
+    match:
+      - 'auto-?termination'
+      - 'never (terminates|shuts down|stops)'
+      - 'idle'
+      - '24/7'
+  - id: all-purpose-cluster-for-job
+    file: resources/jobs.yml
+    severity: high
+    summary: >
+      billing_daily runs on the all-purpose cluster through existing_cluster_id, paying the higher
+      all-purpose rate and keeping it busy; use job compute or serverless for scheduled jobs.
+    match:
+      - 'existing_cluster_id'
+      - 'all[- ]purpose'
+      - 'interactive (cluster|compute)'
+      - 'job (compute|cluster) instead'
+      - 'serverless'
+  - id: schedule-faster-than-data
+    file: resources/jobs.yml
+    severity: high
+    summary: >
+      billing_daily runs every 15 minutes (96 runs a day) although the billing export arrives once
+      a day around 05:00 and is read at 08:00; schedule it once after arrival or use a file arrival trigger.
+    match:
+      - '15 minutes'
+      - '0/15'
+      - '96 (runs|times)'
+      - 'once a day'
+      - 'file arrival'
+      - 'schedul'
+  - id: missing-cost-tags
+    file: resources/jobs.yml
+    severity: medium
+    summary: >
+      The events_cluster job cluster of app_events_daily has no custom_tags, so its cost has no
+      cost_center or team and lands in the unowned chargeback bucket; add the required tags.
+    match:
+      - 'custom_tags'
+      - 'cost_center'
+      - 'tag'
+      - 'chargeback'
+  - id: full-rebuild-daily
+    file: notebooks/app_events_gold.py
+    severity: high
+    summary: >
+      CREATE OR REPLACE TABLE recomputes fct_app_events_daily from all 9 billion events every night,
+      although events are final after two days; rebuild only the last days (replaceWhere or MERGE).
+    match:
+      - 'create or replace'
+      - 'full (rebuild|refresh|recompute|scan)'
+      - 'incremental'
+      - 'all (9 billion|history|events)'
+      - '(last|recent) (two|2|few|three|3) days'
+      - 'entire (history|table)'
+  - id: warehouse-never-stops
+    file: infra/sql_warehouses.tf
+    severity: high
+    summary: >
+      auto_stop_mins = 0 keeps the bi_finance warehouse running around the clock while it is used
+      only 08:00-18:00 on working days; set auto-stop, for example 10 to 15 minutes.
+    match:
+      - 'auto_stop'
+      - 'auto-?stop'
+      - 'never (stops|suspends|shuts down)'
+      - 'around the clock'
+      - '24/7'
+      - 'idle'
+allowed_findings:
+  - id: enforce-with-policies
+    match: ['cluster polic', 'polic(y|ies) .{0,30}(enforce|require)']
+  - id: budgets-and-alerts
+    match: ['budget', 'alert']
+  - id: measure-with-billing-tables
+    match: ['system\.billing', 'billing (system )?tables?', 'usage data']
+  - id: billing-reload
+    match: ['auto ?loader', 'all (the )?files', 'every file', 'copy into', 'mrr_daily']
+  - id: rightsizing-to-verify
+    match: ['right[- ]?siz', 'utili[sz]ation']
+decoys:
+  - file: resources/jobs.yml
+    note: app_events_daily runs once a night on a job cluster with spot instances and on-demand fallback, which is the right choice.
+  - file: infra/sql_warehouses.tf
+    note: A Small warehouse with up to two clusters fits six analysts querying tables of ~200 million rows.
+  - file: resources/clusters.yml
+    note: The shared cluster carries the required cost_center and team tags.

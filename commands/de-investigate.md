@@ -22,7 +22,10 @@ Problem: $ARGUMENTS (if empty, ask what is failing or behaving unexpectedly).
    - `orchestration-engineer`: runs not triggered, wrong order, sensors waiting, schedules, cross-DAG dependencies.
    - `data-quality-engineer`: wrong numbers, duplicates, missing rows, join problems.
    - `governance-security`: permission denied, access and grant errors.
-   - `senior-data-engineer`: SQL, Python or Spark errors and performance problems.
+   - `senior-data-engineer`: SQL, Python or Spark errors.
+   - `spark-performance-tuner`: slow Spark jobs, out-of-memory errors, skew, spill.
+   - `streaming-engineer`: streams that lag, restart from the beginning, duplicate or lose data.
+   - `finops-optimizer`: unexpected cost increases.
    - `platform-engineer`: deployment, CI/CD, bundles, compute and configuration problems.
 
 3. **Investigation plan first.** Present the read-only checks (commands, queries, files to read) before running them. Run them only if the user agrees and read-only access is available; limit scans with time windows and partition filters.

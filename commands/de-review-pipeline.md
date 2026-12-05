@@ -19,6 +19,9 @@ Target: $ARGUMENTS (if empty, use the files changed on the current branch compar
    - `dbt-engineer`: only if dbt files are in scope.
    - `orchestration-engineer`: only if DAGs, jobs or schedules are in scope.
    - `platform-engineer`: only if bundles, infrastructure or CI/CD files are in scope.
+   - `streaming-engineer`: only if the pipeline has streaming jobs (Structured Streaming, Auto Loader, Kafka, Kinesis, Pub/Sub...).
+   - `spark-performance-tuner`: only if Spark code is in scope and the pipeline is large or slow.
+   - `finops-optimizer`: only if compute, schedules or warehouse definitions are in scope.
 
 3. **Consolidate.** Merge the findings into one report:
    - Remove duplicates (keep the most specific one).

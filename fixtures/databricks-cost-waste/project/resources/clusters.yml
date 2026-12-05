@@ -1,0 +1,14 @@
+resources:
+  clusters:
+    shared_analytics:
+      cluster_name: shared-analytics
+      spark_version: 15.4.x-scala2.12
+      node_type_id: Standard_E16ds_v5
+      autoscale:
+        min_workers: 4
+        max_workers: 12
+      autotermination_minutes: 0
+      data_security_mode: USER_ISOLATION
+      custom_tags:
+        cost_center: cc-4410
+        team: subscriptions-data

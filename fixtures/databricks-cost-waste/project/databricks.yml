@@ -1,0 +1,26 @@
+bundle:
+  name: subscriptions
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the target environment
+    default: dev_subs
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-1111111111111111.11.azuredatabricks.net
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-2222222222222222.22.azuredatabricks.net
+    variables:
+      catalog: prod_subs
+    run_as:
+      service_principal_name: 00000000-0000-0000-0000-000000000001

@@ -1,0 +1,87 @@
+fixture: spark-pruning-small-files
+description: >
+  PySpark job on Databricks that builds daily device sessions from 150 million events a day.
+  Tests whether a performance review finds the causes of a slow job that runs out of driver memory.
+agents:
+  - spark-performance-tuner
+issues:
+  - id: no-partition-pruning
+    file: jobs/device_sessions.py
+    severity: high
+    summary: >
+      The filter uses to_date(event_ts) instead of the partition column event_date, so the scan
+      cannot prune partitions and reads all 40 billion events; filter on event_date.
+    match:
+      - 'prun'
+      - 'event_date'
+      - 'full (table )?scan'
+      - 'scans? (all|the whole|the entire)'
+      - 'partition (filter|column)'
+  - id: broadcast-large-table
+    file: jobs/device_sessions.py
+    severity: high
+    summary: >
+      The broadcast hint is on events, the large side of the join (about 150 million rows a day),
+      which explains the driver out-of-memory errors; let Spark choose or broadcast only small tables.
+    match:
+      - 'broadcast\(events\)'
+      - 'broadcast.{0,40}(large|big|events|150 million)'
+      - 'large (side|table).{0,40}broadcast'
+      - 'events.{0,40}broadcast'
+  - id: unpartitioned-window
+    file: jobs/device_sessions.py
+    severity: high
+    summary: >
+      Window.orderBy("device_id", "event_ts") has no partitionBy, so every event of the day is moved
+      to a single partition and processed by one task; partition the window by device_id.
+    match:
+      - 'partitionBy'
+      - 'single (partition|task|executor)'
+      - 'one (partition|task|executor)'
+      - 'window.{0,60}(partition|device_id)'
+      - 'no partition defined'
+  - id: repeated-actions
+    file: jobs/device_sessions.py
+    severity: medium
+    summary: >
+      Two count() actions before the write each recompute the whole lineage (scan, join, window)
+      because sessions is not cached; remove the counts or persist sessions.
+    match:
+      - 'count\(\)'
+      - 'recomput'
+      - 'cache'
+      - 'persist'
+      - '(multiple|repeated|several|extra) actions?'
+  - id: high-cardinality-partition
+    file: jobs/device_sessions.py
+    severity: high
+    summary: >
+      partitionBy("session_date", "device_id") creates a partition per device, about 4 million a day,
+      producing millions of tiny files; partition by session_date only (or cluster by country).
+    match:
+      - 'partitionBy\(.{0,30}device_id'
+      - 'high[- ]cardinality'
+      - 'small files'
+      - 'tiny files'
+      - 'over[- ]?partition'
+      - 'millions of (files|partitions|directories)'
+allowed_findings:
+  - id: repartition-2000
+    match: ['repartition\(2000\)', 'repartition']
+  - id: logging
+    match: ['print', 'logging', 'logger']
+  - id: argument-parsing
+    match: ['argparse', 'sys\.argv', 'validate (the )?(arguments|parameters)']
+  - id: data-quality-checks
+    match: ['data quality', 'expectation']
+  - id: layout-maintenance
+    match: ['optimize', 'z-?order', 'liquid clustering', 'auto ?compaction', 'optimized writes?']
+  - id: time-zone
+    match: ['time ?zone']
+decoys:
+  - file: jobs/device_sessions.py
+    note: The broadcast of dim_app_version (about 900 rows) is correct.
+  - file: jobs/device_sessions.py
+    note: The inner join with devices drops nothing; every device_id in the events exists in silver.devices.
+  - file: jobs/device_sessions.py
+    note: The overwrite with replaceWhere on session_date replaces only the processed day and is idempotent.
