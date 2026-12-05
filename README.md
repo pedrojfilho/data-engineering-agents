@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 2.** 10 agents, 25 skills and 11 commands are available. Synthetic fixtures and automated evals are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 3.** 10 agents, 25 skills and 11 commands, measured by 6 synthetic fixtures with 28 planted issues. More coverage is next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -82,6 +82,15 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Operations | `databricks-troubleshooting`, `log-analysis`, `incident-management`, `environment-comparison`, `release-management` |
 | Communication | `technical-communication` |
 
+## How the agents are tested
+
+Each agent is measured against [fixtures](fixtures/README.md): small synthetic projects with planted issues (join fan-out, SCD2 joins, incremental models losing late data, jobs hard-coded to PROD, over-permissive grants, hash keys that differ between platforms...) and an answer key. The [eval runner](evals/README.md) runs an agent on a fixture and scores **recall** (planted issues found) and **false positives**; the target is recall ≥ 80% with at most 2 false positives.
+
+```bash
+python evals/run_eval.py --list
+python evals/run_eval.py --fixture dbt-incremental-schema --agent dbt-engineer
+```
+
 ## Installation
 
 ```bash
@@ -104,10 +113,10 @@ skills/           reusable knowledge: patterns and checklists (skills/<name>/SKI
 commands/         slash commands that orchestrate agents (/de-*)
 hooks/            automatic guardrails (coming)
 rules/            shared conventions (coming)
-fixtures/         synthetic sample projects with planted issues (coming)
-evals/            automated tests that measure each agent against fixtures (coming)
+fixtures/         synthetic sample projects with planted issues and answer keys
+evals/            eval runner and scoring: measures each agent against the fixtures
 docs/             roadmap and guides
-scripts/          repository tooling (structure validation)
+scripts/          repository tooling (structure and fixture validation)
 tests/            tests for the tooling
 ```
 
@@ -116,7 +125,9 @@ tests/            tests for the tooling
 See [CONTRIBUTING.md](CONTRIBUTING.md) and run the validator before opening a PR:
 
 ```bash
+pip install -r requirements-dev.txt
 python scripts/validate_structure.py
+python scripts/validate_fixtures.py
 python -m unittest discover -s tests
 ```
 
