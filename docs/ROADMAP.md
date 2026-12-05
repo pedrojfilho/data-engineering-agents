@@ -1,12 +1,12 @@
 # Roadmap
 
-## Phase 0: Foundation ✅ (this PR)
+## Phase 0: Foundation ✅
 - Plugin and marketplace manifests
 - Repository layout, license, contributing guide
 - Templates for agents and skills
 - Structure validator + CI (with secret scanning)
 
-## Phase 1: MVP team
+## Phase 1: MVP team ✅
 - Agents: `senior-data-engineer`, `data-quality-engineer`, `governance-security`, `platform-engineer`
 - Skills: `medallion-architecture`, `incremental-loading`, `data-quality-checks`, `unity-catalog-permissions`, `databricks-asset-bundles`, `azure-devops-yaml-pipelines`
 - Commands: `/de-review-pipeline`, `/de-validate`

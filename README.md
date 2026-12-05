@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant (Claude Code first, other harnesses later): an architect, a platform engineer, senior data engineers, a data quality engineer, a governance & security specialist and more. They help you design, review and operate **pipelines, ETL/ELT, data validation, permissions, performance and cost** on the modern data stack.
 
-> 🚧 **Status: Phase 0 (foundation).** Agents and skills are being added in the next phases. See the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 1 (MVP team).** 4 agents, 6 skills and 2 commands are available. More are coming; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -14,20 +14,31 @@ Generic coding agents know Python and SQL, but they don't think like a data engi
 
 Databricks · Delta Lake · Unity Catalog · Spark/PySpark · dbt · Airflow · Azure DevOps · Azure / AWS · Terraform · SQL
 
-## The team (planned)
+## The team
 
-| Agent | Role |
+| Agent | Role | Status |
+|---|---|---|
+| `senior-data-engineer` | Ingestion & ETL: incremental loads, idempotency, MERGE, SCD2 | ✅ available |
+| `data-quality-engineer` | Validations, data contracts, expectations | ✅ available |
+| `governance-security` | Unity Catalog grants, least privilege, PII, secrets | ✅ available |
+| `platform-engineer` | Workspaces, compute, Asset Bundles, CI/CD, environments | ✅ available |
+| `data-architect` | Lakehouse design, medallion layers, dimensional modeling, ADRs | planned |
+| `spark-performance-tuner` | Skew, partitioning, AQE, clustering, small files | planned |
+| `dbt-reviewer` | Models, materializations, tests, incremental strategies | planned |
+| `airflow-reviewer` | DAG design, retries, sensors, idempotency, backfills | planned |
+| `dataops-sre` | Incidents, observability, runbooks, failure triage | planned |
+| `finops-optimizer` | Compute sizing, idle jobs, cost per pipeline | planned |
+
+## Skills
+
+`medallion-architecture` · `incremental-loading` · `data-quality-checks` · `unity-catalog-permissions` · `databricks-asset-bundles` · `azure-devops-yaml-pipelines`
+
+## Commands
+
+| Command | What it does |
 |---|---|
-| `data-architect` | Lakehouse design, medallion layers, dimensional modeling, ADRs |
-| `platform-engineer` | Workspaces, compute, Asset Bundles, Terraform, CI/CD, environments |
-| `senior-data-engineer` | Ingestion & ETL: incremental loads, idempotency, MERGE, SCD2 |
-| `spark-performance-tuner` | Skew, partitioning, AQE, clustering, small files |
-| `dbt-reviewer` | Models, materializations, tests, incremental strategies |
-| `airflow-reviewer` | DAG design, retries, sensors, idempotency, backfills |
-| `data-quality-engineer` | Validations, data contracts, expectations |
-| `governance-security` | Unity Catalog grants, least privilege, PII, secrets |
-| `dataops-sre` | Incidents, observability, runbooks, failure triage |
-| `finops-optimizer` | Compute sizing, idle jobs, cost per pipeline |
+| `/de-review-pipeline [path]` | Runs the engineer, quality, security and platform agents in parallel and returns one prioritized report |
+| `/de-validate [table or model]` | Proposes data quality checks, ready to paste in your framework (dbt, SQL, expectations) |
 
 ## Repository layout
 
@@ -45,7 +56,7 @@ scripts/          repository tooling (structure validation)
 tests/            tests for the tooling
 ```
 
-## Installation (once agents are released)
+## Installation
 
 ```bash
 /plugin marketplace add pedrojfilho/data-engineering-agents

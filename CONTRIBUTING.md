@@ -25,6 +25,7 @@ Thanks for helping data engineers work better with AI agents!
 2. The `name` must match the file name (kebab-case). `model` is one of `sonnet`, `opus`, `haiku`, `inherit`.
 3. Write a `description` that says **when** to use the agent (it is how the assistant decides to call it).
 4. Give it only the `tools` it needs. Reviewers usually need `Read, Grep, Glob` only.
+5. Point to related skills with the sentence ``Use the skill `skill-name` for reference patterns.`` The validator checks that those skills exist.
 
 ## Adding a skill
 
@@ -38,6 +39,11 @@ Thanks for helping data engineers work better with AI agents!
    ```
 
 2. The `name` must match the folder name.
+
+## Adding a command
+
+1. Create `commands/<command-name>.md` (kebab-case, prefixed with `de-`) with a `description` and an optional `argument-hint` in the frontmatter.
+2. Use `$ARGUMENTS` for what the user types after the command, and say which agents to call.
 
 ## Before opening a PR
 
