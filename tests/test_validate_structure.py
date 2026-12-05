@@ -90,14 +90,14 @@ class ValidateTest(unittest.TestCase):
     def test_empty_repo_is_valid(self):
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 0, "skills": 0, "commands": 0, "hooks": 0})
+        self.assertEqual(counts, {"agents": 0, "skills": 0, "commands": 0, "hooks": 0, "rules": 0})
 
     def test_valid_agent_and_skill(self):
         self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
         self.repo.add_skill("sample-skill", GOOD_SKILL)
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 1, "skills": 1, "commands": 0, "hooks": 0})
+        self.assertEqual(counts, {"agents": 1, "skills": 1, "commands": 0, "hooks": 0, "rules": 0})
 
     def test_agent_readme_is_ignored(self):
         self.repo.add_agent("README.md", "# Agents")
@@ -232,6 +232,72 @@ class ValidateHooksTest(unittest.TestCase):
         (self.repo.root / "hooks" / "hooks.json").write_text("{bad", encoding="utf-8")
         errors, _ = validate(self.repo.root)
         self.assertTrue(any("invalid JSON" in e for e in errors))
+
+
+SCOPED_RULE = '---\npaths:\n  - "**/*.sql"\n---\n\n# SQL style\n\n- Explicit join types.\n'
+
+
+class ValidateRulesTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = RepoFixture()
+        (self.repo.root / "rules").mkdir()
+
+    def tearDown(self):
+        self.repo.cleanup()
+
+    def add_rule(self, filename: str, content: str, listed: bool = True) -> None:
+        (self.repo.root / "rules" / filename).write_text(content, encoding="utf-8")
+        readme = self.repo.root / "rules" / "README.md"
+        existing = readme.read_text(encoding="utf-8") if readme.is_file() else "# Rules\n"
+        if listed:
+            readme.write_text(existing + f"- [{filename}]({filename})\n", encoding="utf-8")
+
+    def errors(self) -> list[str]:
+        errors, _ = validate(self.repo.root)
+        return errors
+
+    def assertHasError(self, fragment: str):
+        errors = self.errors()
+        self.assertTrue(any(fragment in e for e in errors), f"'{fragment}' not in {errors}")
+
+    def test_rule_loaded_always_and_scoped_rule_are_valid(self):
+        self.add_rule("naming.md", "# Naming\n\n- snake_case.\n")
+        self.add_rule("sql-style.md", SCOPED_RULE)
+        errors, counts = validate(self.repo.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts["rules"], 2)
+
+    def test_inline_paths_are_accepted(self):
+        self.add_rule("sql-style.md", '---\npaths: "**/*.sql, **/*.ddl"\n---\n\n# SQL style\n')
+        self.assertEqual(self.errors(), [])
+
+    def test_unknown_frontmatter_key(self):
+        self.add_rule("sql-style.md", SCOPED_RULE.replace("paths:", "description: x\npaths:"))
+        self.assertHasError("unknown frontmatter key(s) description")
+
+    def test_frontmatter_without_paths(self):
+        self.add_rule("sql-style.md", "---\n---\n\n# SQL style\n")
+        self.assertHasError("frontmatter without 'paths'")
+
+    def test_empty_paths(self):
+        self.add_rule("sql-style.md", "---\npaths:\n---\n\n# SQL style\n")
+        self.assertHasError("'paths' must list at least one glob")
+
+    def test_unclosed_frontmatter(self):
+        self.add_rule("sql-style.md", '---\npaths:\n  - "**/*.sql"\n# SQL style\n')
+        self.assertHasError("frontmatter is not closed")
+
+    def test_missing_title(self):
+        self.add_rule("naming.md", "- snake_case.\n")
+        self.assertHasError("missing a '# ' title")
+
+    def test_rule_must_be_listed_in_readme(self):
+        self.add_rule("naming.md", "# Naming\n", listed=False)
+        self.assertHasError("not listed in rules/README.md")
+
+    def test_file_name_must_be_kebab_case(self):
+        self.add_rule("SQL_Style.md", "# SQL style\n")
+        self.assertHasError("file name must be kebab-case")
 
 
 if __name__ == "__main__":

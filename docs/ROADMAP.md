@@ -38,6 +38,6 @@
 ## Phase 5: Real-world pilot and launch (in progress)
 - ✅ First eval baseline with Sonnet, published in [`evals/BASELINE.md`](../evals/BASELINE.md); the runner gained parallel runs, cost reporting, duplicates and `--rescore`
 - Baselines for Haiku and Opus, repeated runs to measure the spread, and harder fixtures
-- Rules: shared conventions (naming, layers, SQL style) as opt-in project rules
+- ✅ Rules: opt-in team conventions for `.claude/rules/` (naming, layers, environments and deployment, data quality, security and privacy; SQL, PySpark and dbt style scoped to their files), validated in CI
 - Use in day-to-day work, tune prompts and skills from real misses and false positives
 - Public marketplace release, docs in EN and PT, demo

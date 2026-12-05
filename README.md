@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a Spark performance tuner, a FinOps optimizer, a streaming engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 5 in progress.** 13 agents, 32 skills, 12 commands and 3 guardrail hooks; every agent is measured by at least one of 13 synthetic fixtures with 67 planted issues. First [eval baseline](evals/BASELINE.md) with Sonnet: 100% of the planted issues found, 14 of 15 runs within the false-positive target. Shared rules and a real-world pilot are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 5 in progress.** 13 agents, 32 skills, 12 commands, 3 guardrail hooks and 8 opt-in team rules; every agent is measured by at least one of 13 synthetic fixtures with 67 planted issues. First [eval baseline](evals/BASELINE.md) with Sonnet: 100% of the planted issues found, 14 of 15 runs within the false-positive target. A real-world pilot is next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -97,6 +97,10 @@ Three hooks run around the assistant's tool calls ([details and settings](hooks/
 - **Secret detection**: blocks cloud keys, tokens and private keys from being written to files or used in commands, and asks about hard-coded passwords.
 - **Lint after edits**: runs `ruff` on Python and `sqlfluff` on SQL (when installed and configured) and reports the problems back to the assistant.
 
+## Team rules
+
+Optional conventions your team can copy into the project's `.claude/rules/` and adapt ([how](rules/README.md)): naming, layers, environments and deployment, data quality, security and privacy, plus SQL, PySpark and dbt style that load only when Claude works on those files. The agents treat them as project context, and follow what the project already does when the two disagree.
+
 ## How the agents are tested
 
 Each agent is measured against [fixtures](fixtures/README.md): small synthetic projects with planted issues (join fan-out, SCD2 joins, incremental models losing late data, jobs hard-coded to PROD, over-permissive grants, hash keys that differ between platforms, unsafe deployment pipelines, incident notes that blame the wrong cause, messages that contradict the facts...) and an answer key. The [eval runner](evals/README.md) runs an agent on a fixture and scores **recall** (planted issues found) and **false positives**; the target is recall ≥ 80% with at most 2 false positives. The latest results are in the [baseline](evals/BASELINE.md).
@@ -119,6 +123,8 @@ Then, in your data project:
 /de-init-context
 ```
 
+Optionally, copy the [team rules](rules/README.md) you want into the project's `.claude/rules/` and adapt them.
+
 ## Repository layout
 
 ```
@@ -127,7 +133,7 @@ agents/           the specialist agents (one Markdown file each)
 skills/           reusable knowledge: patterns and checklists (skills/<name>/SKILL.md)
 commands/         slash commands that orchestrate agents (/de-*)
 hooks/            guardrails: production guard, secret detection, lint after edits
-rules/            shared conventions (planned)
+rules/            opt-in team conventions to copy into a project's .claude/rules/
 fixtures/         synthetic sample projects with planted issues and answer keys
 evals/            eval runner and scoring: measures each agent against the fixtures
 docs/             roadmap and guides

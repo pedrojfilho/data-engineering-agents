@@ -10,7 +10,8 @@ Generic advice is cheap. Useful advice respects **how this project actually work
 ## Where agents look, in order
 
 1. `DATA_PLATFORM.md` at the repository root (the format is below).
-2. The repository itself:
+2. Team rules in `.claude/rules/` (and `CLAUDE.md`), when the project has them: conventions the team adopted for naming, layers, SQL and Python style, deployment and quality. The plugin offers defaults in its `rules/` folder.
+3. The repository itself:
 
 | Look for | Tells you |
 |---|---|
@@ -23,7 +24,9 @@ Generic advice is cheap. Useful advice respects **how this project actually work
 | Wrapper scripts or notebooks that call dbt or jobs | Parameters, date handling, how the environment is resolved |
 | `README.md`, `docs/` | Procedures and conventions |
 
-3. The user. When something cannot be found, ask, or write it down as `TO CONFIRM`.
+4. The user. When something cannot be found, ask, or write it down as `TO CONFIRM`.
+
+When sources disagree, **what the project actually does wins over a default**: a team rule that the code does not follow is either outdated or not adopted yet. Follow the code base, point out the difference, and suggest updating the rule or the code; do not rewrite working code only to match a rule.
 
 ## DATA_PLATFORM.md format
 
@@ -93,6 +96,7 @@ Generic advice is cheap. Useful advice respects **how this project actually work
 ## Checklist
 
 - [ ] `DATA_PLATFORM.md` read, or its absence noted.
+- [ ] Team rules (`.claude/rules/`, `CLAUDE.md`) taken into account; conflicts with the code base pointed out.
 - [ ] Platform, environments and naming confirmed from files, not assumed.
 - [ ] Wrappers and config-driven patterns identified before proposing code.
 - [ ] Unknowns listed as `TO CONFIRM` and asked.

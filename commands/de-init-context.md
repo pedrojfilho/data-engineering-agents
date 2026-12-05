@@ -20,3 +20,5 @@ Target: $ARGUMENTS (if empty, the current repository).
    - the list of `TO CONFIRM` items as questions.
 
 5. Write `DATA_PLATFORM.md` only after the user confirms or corrects the draft. Never include secrets, tokens, connection strings or personal names.
+
+6. **Team rules**: if the project has no `.claude/rules/`, mention that the plugin offers default rules for naming, layers, SQL and PySpark style, dbt, deployment, data quality and security (the `rules/` folder of [data-engineering-agents](https://github.com/pedrojfilho/data-engineering-agents/tree/main/rules)). List the conventions found in step 2 that differ from those defaults, so the team can adapt the rules before copying them. Do not create rule files unless the user asks.

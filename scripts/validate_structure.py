@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the repository structure: plugin manifests, agents, skills, commands and hooks.
+"""Validate the repository structure: plugin manifests, agents, skills, commands, hooks and rules.
 
 Usage:
     python scripts/validate_structure.py [repo_root]
@@ -204,6 +204,42 @@ def validate_hooks(root: Path) -> tuple[list[str], int]:
     return errors, handlers
 
 
+RULE_KEYS = {"paths"}
+
+
+def validate_rule(path: Path, root: Path, readme: str) -> list[str]:
+    """A rule is Markdown with a title and, optionally, frontmatter holding only `paths` (a list of globs)."""
+    errors: list[str] = []
+    rel = path.relative_to(root).as_posix()
+    if not NAME_PATTERN.match(path.stem):
+        errors.append(f"{rel}: file name must be kebab-case")
+    lines = path.read_text(encoding="utf-8").lstrip("﻿").splitlines()
+    body = lines
+    if lines and lines[0].strip() == "---":
+        end = next((i for i, line in enumerate(lines[1:], 1) if line.strip() == "---"), None)
+        if end is None:
+            return errors + [f"{rel}: frontmatter is not closed"]
+        block = [line for line in lines[1:end] if line.strip() and not line.lstrip().startswith("#")]
+        keys = [line.split(":", 1)[0].strip() for line in block if not line[0].isspace() and ":" in line]
+        unknown = sorted(set(keys) - RULE_KEYS)
+        if unknown:
+            errors.append(f"{rel}: unknown frontmatter key(s) {', '.join(unknown)}; only 'paths' is read")
+        if "paths" not in keys:
+            errors.append(f"{rel}: frontmatter without 'paths' (remove it to load the rule always)")
+        else:
+            inline = next(line.split(":", 1)[1].strip() for line in block if line.startswith("paths"))
+            items = [line.strip()[1:].strip() for line in block if line.strip().startswith("-")]
+            globs = [g.strip().strip('"').strip("'") for g in (items or inline.split(","))]
+            if not [g for g in globs if g]:
+                errors.append(f"{rel}: 'paths' must list at least one glob")
+        body = lines[end + 1:]
+    if not any(line.startswith("# ") for line in body):
+        errors.append(f"{rel}: missing a '# ' title")
+    if f"({path.name})" not in readme:
+        errors.append(f"{rel}: not listed in rules/README.md")
+    return errors
+
+
 def _list_markdown(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
@@ -229,7 +265,13 @@ def validate(root: Path) -> tuple[list[str], dict[str, int]]:
         errors.extend(validate_agent_references(command, root, agent_names))
     hook_errors, hooks = validate_hooks(root)
     errors.extend(hook_errors)
-    return errors, {"agents": len(agents), "skills": len(skills), "commands": len(commands), "hooks": hooks}
+    rules = _list_markdown(root / "rules")
+    readme_path = root / "rules" / "README.md"
+    readme = readme_path.read_text(encoding="utf-8") if readme_path.is_file() else ""
+    for rule in rules:
+        errors.extend(validate_rule(rule, root, readme))
+    return errors, {"agents": len(agents), "skills": len(skills), "commands": len(commands), "hooks": hooks,
+                    "rules": len(rules)}
 
 
 def main(argv: list[str]) -> int:
@@ -242,7 +284,8 @@ def main(argv: list[str]) -> int:
         return 1
     print(
         f"OK: manifests valid, {counts['agents']} agent(s), "
-        f"{counts['skills']} skill(s), {counts['commands']} command(s), {counts['hooks']} hook(s)."
+        f"{counts['skills']} skill(s), {counts['commands']} command(s), {counts['hooks']} hook(s), "
+        f"{counts['rules']} rule(s)."
     )
     return 0
 
