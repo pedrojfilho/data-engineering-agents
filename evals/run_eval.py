@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Run agents on fixtures and score what they find against each fixture's answer key.
+
+Each run copies the fixture's project/ folder (never the answer key) to a temporary folder, runs the
+agent there in non-interactive, read-only mode with this repository loaded as a plugin, extracts the
+findings from the answer and scores them (see scoring.py).
+
+Examples:
+    python evals/run_eval.py --list
+    python evals/run_eval.py                                    # every fixture, with each of its agents
+    python evals/run_eval.py --fixture dbt-incremental-schema --model sonnet
+    python evals/run_eval.py --fixture join-fanout-scd2 --agent data-quality-engineer --dry-run
+    python evals/run_eval.py --fixture join-fanout-scd2 --agent data-quality-engineer --from-output answer.md
+
+Results are written to evals/results/<timestamp>/ (ignored by git).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from scoring import (
+    MAX_FALSE_POSITIVES,
+    RECALL_TARGET,
+    extract_findings,
+    load_answer_key,
+    score,
+)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = REPO_ROOT / "fixtures"
+RESULTS = REPO_ROOT / "evals" / "results"
+READ_ONLY_TOOLS = "Read,Grep,Glob"
+BLOCKED_TOOLS = "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
+
+PROMPT = """Review the project in the current directory as you would review a pull request for your team.
+
+- Read DATA_PLATFORM.md and every file of the project.
+- This review is non-interactive: do not ask questions. Where you would ask, state your assumption in the finding.
+- Report each distinct problem as a separate finding: correctness, data quality, performance, security,
+  operability. Do not report style preferences.
+- Do not change any file.
+
+End your answer with one fenced JSON block in exactly this shape:
+
+```json
+{"findings": [{"file": "path/relative/to/the/project", "line": 1, "severity": "high|medium|low",
+  "title": "short title", "description": "what is wrong, why it matters and how to fix it"}]}
+```
+"""
+
+
+def plugin_name() -> str:
+    manifest = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    return manifest["name"]
+
+
+def list_fixtures() -> list[Path]:
+    return sorted(p for p in FIXTURES.iterdir() if (p / "expected.yaml").is_file())
+
+
+def build_command(cli: str, agent: str, model: str | None, max_turns: int) -> list[str]:
+    command = [
+        cli, "-p", PROMPT,
+        "--plugin-dir", str(REPO_ROOT),
+        "--agent", f"{plugin_name()}:{agent}",
+        "--output-format", "json",
+        "--allowedTools", READ_ONLY_TOOLS,
+        "--disallowedTools", BLOCKED_TOOLS,
+        "--permission-mode", "dontAsk",
+        "--no-session-persistence",
+        "--max-turns", str(max_turns),
+    ]
+    if model:
+        command += ["--model", model]
+    return command
+
+
+def run_agent(fixture: Path, command: list[str], timeout: int) -> dict[str, Any]:
+    """Run the CLI on a temporary copy of the fixture's project. Returns answer text and metadata."""
+    with tempfile.TemporaryDirectory(prefix="de-eval-") as tmp:
+        workdir = Path(tmp) / "project"
+        shutil.copytree(fixture / "project", workdir)
+        started = time.monotonic()
+        completed = subprocess.run(
+            command, cwd=workdir, capture_output=True, text=True, encoding="utf-8",
+            timeout=timeout, check=False,
+        )
+        duration = round(time.monotonic() - started, 1)
+    if completed.returncode != 0:
+        return {"error": f"exit code {completed.returncode}: {completed.stderr.strip()[:2000]}",
+                "duration_s": duration}
+    try:
+        output = json.loads(completed.stdout)
+    except json.JSONDecodeError:
+        return {"answer": completed.stdout, "duration_s": duration}
+    if output.get("is_error"):
+        return {"error": str(output.get("result", "unknown error"))[:2000], "duration_s": duration}
+    return {
+        "answer": output.get("result", ""),
+        "duration_s": duration,
+        "cost_usd": output.get("total_cost_usd"),
+    }
+
+
+def evaluate(fixture: Path, answer: str) -> dict[str, Any]:
+    key = load_answer_key(fixture / "expected.yaml")
+    try:
+        findings = extract_findings(answer)
+    except ValueError as error:
+        return {"error": str(error), "findings": [], "score": None}
+    return {"findings": findings, "score": score(findings, key)}
+
+
+def write_summary(folder: Path, results: list[dict[str, Any]]) -> str:
+    lines = [
+        f"Targets: recall >= {RECALL_TARGET:.0%}, false positives <= {MAX_FALSE_POSITIVES}",
+        "",
+        "| Fixture | Agent | Recall | Missed | False positives | Result |",
+        "|---|---|---|---|---|---|",
+    ]
+    for result in results:
+        s = result.get("score")
+        if s is None:
+            lines.append(f"| {result['fixture']} | {result['agent']} | - | - | - | error: {result['error']} |")
+            continue
+        missed = ", ".join(s["missed"]) or "-"
+        verdict = "pass" if s["passed"] else "fail"
+        lines.append(
+            f"| {result['fixture']} | {result['agent']} | {s['recall']:.0%} | {missed} "
+            f"| {len(s['false_positives'])} | {verdict} |"
+        )
+    scored = [r["score"] for r in results if r.get("score")]
+    if scored:
+        found = sum(len(s["matched"]) for s in scored)
+        planted = sum(s["issues"] for s in scored)
+        lines += ["", f"Overall recall: {found}/{planted} ({found / planted:.0%}); "
+                      f"false positives: {sum(len(s['false_positives']) for s in scored)}"]
+    text = "\n".join(lines) + "\n"
+    (folder / "summary.md").write_text(text, encoding="utf-8")
+    return text
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--fixture", action="append", help="fixture to run (repeatable); default: all")
+    parser.add_argument("--agent", help="run only this agent; default: the agents listed in each answer key")
+    parser.add_argument("--model", help="model alias or name passed to the CLI")
+    parser.add_argument("--max-turns", type=int, default=40)
+    parser.add_argument("--timeout", type=int, default=900, help="seconds per run")
+    parser.add_argument("--cli", default=os.environ.get("DE_AGENTS_CLI", "claude"),
+                        help="CLI executable (default: claude, or $DE_AGENTS_CLI)")
+    parser.add_argument("--dry-run", action="store_true", help="print the commands without running them")
+    parser.add_argument("--from-output", type=Path, help="score a saved answer instead of running the CLI")
+    parser.add_argument("--list", action="store_true", help="list fixtures, agents and planted issues")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    args = parse_args(argv)
+    available = {p.name: p for p in list_fixtures()}
+
+    if args.list:
+        for name, path in available.items():
+            key = load_answer_key(path / "expected.yaml")
+            print(f"{name}: agents={', '.join(key.agents)}; issues={len(key.issues)}")
+        return 0
+
+    unknown = [name for name in args.fixture or [] if name not in available]
+    if unknown:
+        print(f"Unknown fixture(s): {', '.join(unknown)}. Use --list.", file=sys.stderr)
+        return 2
+    fixtures = [available[name] for name in args.fixture] if args.fixture else list(available.values())
+
+    runs = []
+    for fixture in fixtures:
+        agents = [args.agent] if args.agent else load_answer_key(fixture / "expected.yaml").agents
+        runs += [(fixture, agent) for agent in agents]
+    if args.agent and not (REPO_ROOT / "agents" / f"{args.agent}.md").is_file():
+        print(f"Unknown agent: {args.agent}", file=sys.stderr)
+        return 2
+
+    if args.from_output:
+        if len(runs) != 1:
+            print("--from-output needs exactly one fixture and one agent.", file=sys.stderr)
+            return 2
+        fixture, agent = runs[0]
+        result = {"fixture": fixture.name, "agent": agent,
+                  **evaluate(fixture, args.from_output.read_text(encoding="utf-8"))}
+        print(json.dumps(result.get("score") or result, indent=2))
+        return 0 if result.get("score") and result["score"]["passed"] else 1
+
+    if args.dry_run:
+        for fixture, agent in runs:
+            command = build_command(args.cli, agent, args.model, args.max_turns)
+            shown = ["<prompt>" if part == PROMPT else part for part in command]
+            print(f"[{fixture.name} / {agent}] cwd=<temporary copy of {fixture.name}/project>")
+            print("  " + " ".join(shown))
+        print("\nPrompt:\n" + PROMPT)
+        return 0
+
+    if shutil.which(args.cli) is None:
+        print(f"CLI not found: {args.cli}. Install it or pass --cli.", file=sys.stderr)
+        return 2
+
+    folder = RESULTS / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    folder.mkdir(parents=True, exist_ok=True)
+    results = []
+    for fixture, agent in runs:
+        print(f"Running {agent} on {fixture.name}...", flush=True)
+        command = build_command(args.cli, agent, args.model, args.max_turns)
+        try:
+            run = run_agent(fixture, command, args.timeout)
+        except subprocess.TimeoutExpired:
+            run = {"error": f"timeout after {args.timeout}s"}
+        result = {"fixture": fixture.name, "agent": agent, "model": args.model, **run}
+        if "answer" in run:
+            result.update(evaluate(fixture, run["answer"]))
+        else:
+            result["score"] = None
+        (folder / f"{fixture.name}__{agent}.json").write_text(
+            json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        results.append(result)
+
+    print()
+    print(write_summary(folder, results))
+    print(f"Details: {folder}")
+    return 0 if all(r.get("score") and r["score"]["passed"] for r in results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
