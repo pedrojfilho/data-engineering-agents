@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: app
+    database: "{{ env_var('DBT_RAW_CATALOG') }}"
+    schema: app
+    tables:
+      - name: events
+        description: Application events, one row per event delivery.

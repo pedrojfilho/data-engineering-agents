@@ -1,0 +1,68 @@
+fixture: airflow-env-dependencies
+description: >
+  Two Airflow DAGs on Astronomer that trigger Databricks jobs defined in an asset bundle.
+  Tests orchestration review: environment references, dependencies, scheduling.
+agents:
+  - orchestration-engineer
+issues:
+  - id: job-name-hard-coded-to-prod
+    file: dags/sales_daily.py
+    severity: high
+    summary: >
+      sales_daily triggers job_name="sales_daily_prod" in every deployment, so the QA deployment runs the
+      PROD job name (which does not exist in the QA workspace); build it from DEPLOYMENT_ENV like finance_daily.
+    match:
+      - 'sales_daily_prod'
+      - 'hard-?coded'
+      - 'job_name'
+  - id: time-based-dependency
+    file: dags/finance_daily.py
+    severity: high
+    summary: >
+      finance_daily depends on sales_daily only through the schedule (07:00 after 05:00), but sales can take up to
+      3 hours, so finance can read incomplete data; use a dataset (asset), a sensor or trigger it from sales_daily.
+    match:
+      - 'time-based'
+      - 'schedule.{0,60}(depend|assum)'
+      - 'depend.{0,60}(schedule|time|07:00|0 7)'
+      - 'dataset'
+      - 'asset'
+      - 'sensor'
+      - 'TriggerDagRunOperator'
+  - id: unintended-catchup
+    file: dags/finance_daily.py
+    severity: high
+    summary: >
+      finance_daily does not set catchup, which defaults to True on Airflow 2.10, and has start_date 2023-01-01,
+      so the first deployment schedules hundreds of backfill runs; set catchup=False.
+    match:
+      - 'catchup'
+      - 'backfill'
+  - id: job-scheduled-twice
+    file: databricks/databricks.yml
+    severity: high
+    summary: >
+      The sales_daily job has its own schedule in the bundle at 05:00 and is also triggered by Airflow at 05:00,
+      so it runs twice a day; remove the bundle schedule (or pause it) when Airflow owns the trigger.
+    match:
+      - 'twice'
+      - 'double'
+      - 'quartz'
+      - 'duplicate (runs?|trigger)'
+      - 'both (airflow|the bundle|schedulers?)'
+      - 'schedule.{0,60}(bundle|databricks\.yml)'
+      - '(bundle|databricks\.yml).{0,60}schedule'
+allowed_findings:
+  - id: env-var-at-parse-time
+    match: ['os\.environ', 'parse time', 'KeyError', 'airflow variable']
+  - id: sla-or-alerting
+    match: ['\bsla\b', 'alert', 'on_failure_callback', 'notification']
+  - id: timezone
+    match: ['timezone', '\butc\b', 'pendulum']
+  - id: dag-tests
+    match: ['dagbag', 'integrity test', 'unit test']
+decoys:
+  - file: dags/finance_daily.py
+    note: Building the job name from DEPLOYMENT_ENV matches the bundle naming and is correct.
+  - file: dags/sales_daily.py
+    note: databricks_conn_id="databricks_default" is correct; each deployment defines it for its own workspace.

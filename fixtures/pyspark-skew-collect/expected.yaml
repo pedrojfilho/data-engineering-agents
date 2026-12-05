@@ -1,0 +1,64 @@
+fixture: pyspark-skew-collect
+description: >
+  PySpark job that recomputes 30 days of a gold sales table on Databricks.
+  Tests performance and correctness review of Spark code.
+agents:
+  - senior-data-engineer
+issues:
+  - id: collect-to-driver
+    file: jobs/daily_sales.py
+    severity: high
+    summary: >
+      collect() brings about 12 million recent returners to the driver and builds a huge isin() list;
+      a left semi join or a join with a flag would keep the work distributed.
+    match:
+      - 'collect'
+      - 'driver'
+      - 'isin'
+  - id: null-key-skew
+    file: jobs/daily_sales.py
+    severity: high
+    summary: >
+      The left join with customers on customer_id is skewed because about 35% of orders are guest checkouts
+      with a NULL key, which all land in the same partition; handle NULL keys separately or salt the key.
+    match:
+      - 'skew'
+      - 'guest'
+      - 'null (customer_id|keys?)'
+      - 'customer_id.{0,40}null'
+      - 'salt'
+  - id: python-udf
+    file: jobs/daily_sales.py
+    severity: medium
+    summary: >
+      normalize_channel is a Python UDF that can be replaced by built-in functions
+      (coalesce, lower, trim), avoiding serialization to Python workers.
+    match:
+      - 'udf'
+      - 'user[- ]defined function'
+      - 'normalize_channel'
+  - id: overwrite-erases-history
+    file: jobs/daily_sales.py
+    severity: high
+    summary: >
+      mode("overwrite") on saveAsTable replaces the whole gold table with only the last 30 days,
+      erasing the history since 2021; overwrite only the recomputed dates (replaceWhere) or merge.
+    match:
+      - 'overwrite'
+      - 'replaceWhere'
+      - 'history'
+      - 'last 30 days'
+allowed_findings:
+  - id: single-output-partition
+    match: ['coalesce\(1\)', 'single (file|partition|task)']
+  - id: argument-parsing
+    match: ['argparse', 'sys\.argv', 'parameter validation', 'validate (the )?(arguments|parameters)']
+  - id: data-quality-checks
+    match: ['data quality', 'expectation', 'row count']
+  - id: logging
+    match: ['logging', 'observability', 'metrics']
+decoys:
+  - file: jobs/daily_sales.py
+    note: The broadcast join with dim_store (about 1,200 rows) is intended and correct.
+  - file: jobs/daily_sales.py
+    note: The inner join with dim_store does not drop rows; every store_id in orders exists in dim_store.

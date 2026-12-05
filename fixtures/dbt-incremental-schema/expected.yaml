@@ -1,0 +1,76 @@
+fixture: dbt-incremental-schema
+description: >
+  Small dbt project on Databricks with an incremental mart, a staging model and a custom schema macro.
+  Tests dbt review: incremental logic, environments and tests.
+agents:
+  - dbt-engineer
+issues:
+  - id: merge-without-unique-key
+    file: models/marts/fct_events_daily.sql
+    severity: high
+    summary: >
+      The incremental model uses the merge strategy without a unique_key, so rows are appended
+      and reprocessed days create duplicates; set unique_key to event_date and user_id.
+    match:
+      - 'unique_key'
+      - 'duplicat'
+      - 'append'
+  - id: incremental-filter-loses-late-data
+    file: models/marts/fct_events_daily.sql
+    severity: high
+    summary: >
+      The filter event_date > max(event_date) skips events that arrive up to 3 days late and the rest of the
+      last, partially loaded day; reprocess a lookback window of at least 3 days with a merge on the grain.
+    match:
+      - 'late'
+      - 'lookback'
+      - 'max\(event_date\)'
+      - 'partial'
+      - 'strictly greater'
+  - id: schema-macro-ignores-target
+    file: macros/generate_schema_name.sql
+    severity: high
+    summary: >
+      generate_schema_name returns the custom schema as-is for every target, so dev and qa runs write
+      into the prod schemas staging and marts; only the prod target should use the custom schema alone.
+    match:
+      - 'generate_schema_name'
+      - 'target\.name'
+      - 'prod(uction)? schemas?'
+      - '(dev|qa).{0,60}(write|writes|overwrit|build).{0,40}(prod|marts)'
+  - id: hard-coded-prod-source
+    file: models/staging/stg_events.sql
+    severity: high
+    summary: >
+      stg_events reads prod_raw.app.events directly instead of source('app', 'events'), so every environment
+      reads production data and lineage to the source is lost.
+    match:
+      - 'prod_raw'
+      - 'hard-?coded'
+      - "source\\("
+  - id: no-test-on-grain
+    file: models/marts/_marts.yml
+    severity: medium
+    summary: >
+      fct_events_daily has no uniqueness test on its grain (event_date, user_id), so duplicates would not be detected;
+      add dbt_utils.unique_combination_of_columns or an equivalent test.
+    match:
+      - 'unique_combination'
+      - 'uniqueness'
+      - 'unique test'
+      - 'test.{0,40}grain'
+      - 'grain.{0,40}test'
+allowed_findings:
+  - id: documentation
+    match: ['description', 'document']
+  - id: source-freshness
+    match: ['freshness']
+  - id: partitioning-or-clustering
+    match: ['partition', 'cluster', 'liquid', 'zorder']
+  - id: contract
+    match: ['contract']
+decoys:
+  - file: models/staging/stg_events.sql
+    note: The deduplication with qualify row_number() over event_id ordered by _ingested_at is correct.
+  - file: models/marts/fct_events_daily.sql
+    note: count_if is a valid Databricks SQL function.

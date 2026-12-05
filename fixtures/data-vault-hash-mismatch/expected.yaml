@@ -1,0 +1,76 @@
+fixture: data-vault-hash-mismatch
+description: >
+  The same Data Vault hub loaded on BigQuery and on Databricks during a migration, with a documented hash key standard.
+  Tests cross-platform modeling review: hash keys that must be identical.
+agents:
+  - data-modeler
+  - senior-data-engineer
+issues:
+  - id: bigquery-null-part-gives-null-hash
+    file: bigquery/hub_customer.sql
+    severity: high
+    summary: >
+      CONCAT returns NULL when country_code is NULL (about 2% of customers), so the hash key is NULL;
+      the standard replaces NULL parts with an empty string (COALESCE / IFNULL).
+    match:
+      - 'null'
+      - 'coalesce'
+      - 'ifnull'
+  - id: databricks-wrong-delimiter
+    file: databricks/hub_customer.py
+    severity: high
+    summary: >
+      The Databricks load joins the parts with the delimiter "|" instead of "||", so every hash key differs
+      from BigQuery and from the standard.
+    match:
+      - 'delimiter'
+      - 'separator'
+      - '"\|"'
+      - "'\\|'"
+      - '\|\|'
+  - id: databricks-concat-ws-skips-null
+    file: databricks/hub_customer.py
+    severity: high
+    summary: >
+      concat_ws skips NULL parts, so a customer without country_code is hashed as the customer number alone
+      instead of "<number>||" as the standard requires; coalesce each part to an empty string.
+    match:
+      - 'concat_ws.{0,80}null'
+      - 'null.{0,80}concat_ws'
+      - 'skip'
+      - 'coalesce'
+      - 'empty string'
+  - id: databricks-leading-zeros-lost
+    file: databricks/hub_customer.py
+    severity: high
+    summary: >
+      customer_number is cast to bigint, which drops the leading zeros (0000123456 becomes 123456), changing both
+      the stored business key and the hash; keep it as a string.
+    match:
+      - 'leading zero'
+      - 'bigint'
+      - 'cast.{0,40}(number|integer|long|numeric)'
+  - id: databricks-missing-trim
+    file: databricks/hub_customer.py
+    severity: medium
+    summary: >
+      country_code is upper-cased but not trimmed, so "PT " and "PT" give different hash keys; apply TRIM to
+      every part as the standard requires.
+    match:
+      - 'trim'
+      - 'whitespace'
+      - 'trailing space'
+allowed_findings:
+  - id: reconciliation-query
+    match: ['reconcil', 'compare.{0,40}(platform|hash)']
+  - id: hashing-macro
+    match: ['shared (function|macro|udf)', 'single implementation', 'reusable', 'helper']
+  - id: hash-algorithm
+    match: ['sha-?(1|256)', 'collision']
+  - id: hash-difference-summary
+    match: ['(hash|keys?).{0,40}(differ|mismatch|not (be )?identical|different)']
+decoys:
+  - file: bigquery/hub_customer.sql
+    note: TO_HEX(MD5(...)) returns a lowercase hexadecimal string, the same format as md5() on Databricks.
+  - file: databricks/hub_customer.py
+    note: dropDuplicates on hk_customer before the merge is correct for a hub.
