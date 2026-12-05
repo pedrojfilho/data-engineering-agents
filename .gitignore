@@ -1,11 +1,105 @@
-__pycache__/
-*.pyc
-.venv/
-venv/
+# ---------------------------------------------------------------
+# Secrets and credentials: never commit these
+# ---------------------------------------------------------------
 .env
 .env.*
 !.env.example
-.DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+.databrickscfg
+profiles.yml
+!fixtures/**/profiles.yml
+.claude/settings.local.json
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Data files: fixtures must be small and synthetic; real data never belongs here
+# ---------------------------------------------------------------
+*.parquet
+*.avro
+*.orc
+*.csv.gz
+*.db
+*.sqlite
+*.duckdb
+spark-warehouse/
+metastore_db/
+derby.log
+# allow small synthetic fixture data explicitly
+!fixtures/**/*.csv
+!fixtures/**/*.parquet
+
+# ---------------------------------------------------------------
+# dbt
+# ---------------------------------------------------------------
+target/
+dbt_packages/
+dbt_modules/
+logs/
+
+# ---------------------------------------------------------------
+# Airflow
+# ---------------------------------------------------------------
+airflow.db
+airflow-webserver.pid
+unittests.cfg
+
+# ---------------------------------------------------------------
+# Databricks Asset Bundles
+# ---------------------------------------------------------------
+.databricks/
+
+# ---------------------------------------------------------------
+# Terraform
+# ---------------------------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+
+# ---------------------------------------------------------------
+# Eval outputs (generated, can be large)
+# ---------------------------------------------------------------
+evals/results/
+evals/**/*.log
+
+# ---------------------------------------------------------------
+# Node (future tooling)
+# ---------------------------------------------------------------
+node_modules/
+
+# ---------------------------------------------------------------
+# Editors and OS
+# ---------------------------------------------------------------
 .vscode/
 .idea/
-evals/results/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
