@@ -13,7 +13,6 @@ service-account*.json
 .databrickscfg
 profiles.yml
 !fixtures/**/profiles.yml
-.claude/settings.local.json
 
 # ---------------------------------------------------------------
 # Python
@@ -108,3 +107,16 @@ desktop.ini
 # Local-only authoring templates
 # ---------------------------------------------------------------
 docs/templates/
+
+# ---------------------------------------------------------------
+# Local AI assistant configuration and session files
+# ---------------------------------------------------------------
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.cursorrules
+.aider*
+.continue/
+.codex/
+.copilot/
