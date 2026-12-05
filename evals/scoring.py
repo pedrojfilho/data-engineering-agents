@@ -137,6 +137,14 @@ def is_allowed(finding: dict[str, Any], key: AnswerKey) -> str | None:
     return None
 
 
+def _duplicate_of(finding: dict[str, Any], key: AnswerKey) -> str | None:
+    title = str(finding.get("title") or "")
+    for issue in key.issues:
+        if same_file(finding, issue) and any(pattern.search(title) for pattern in issue.patterns):
+            return issue.id
+    return None
+
+
 def _max_matching(edges: list[list[int]]) -> dict[int, int]:
     """Kuhn's algorithm: returns {issue_index: finding_index}."""
     issue_to_finding: dict[int, int] = {}
@@ -166,12 +174,19 @@ def score(findings: list[dict[str, Any]], key: AnswerKey,
     pairs = _max_matching(edges)
     matched_findings = set(pairs.values())
 
-    allowed, false_positives = [], []
+    allowed, duplicates, false_positives = [], [], []
     for index, finding in enumerate(findings):
         if index in matched_findings:
             continue
-        allowed_id = is_allowed(finding, key)
         entry = {"finding": index, "title": finding.get("title", "")}
+        duplicate_of = _duplicate_of(finding, key)
+        if duplicate_of:
+            # The title names a planted issue already matched by another finding: the same problem reported
+            # again (once per file, or split in two), which is not a false positive. Only the title counts,
+            # because descriptions often mention other problems in passing.
+            duplicates.append({**entry, "duplicate_of": duplicate_of})
+            continue
+        allowed_id = is_allowed(finding, key)
         if allowed_id:
             allowed.append({**entry, "allowed": allowed_id})
         else:
@@ -188,6 +203,7 @@ def score(findings: list[dict[str, Any]], key: AnswerKey,
         ],
         "missed": [issue.id for i, issue in enumerate(key.issues) if i not in pairs],
         "allowed": allowed,
+        "duplicates": duplicates,
         "false_positives": false_positives,
         "recall": round(recall, 3),
         "passed": recall >= recall_target and len(false_positives) <= max_false_positives,

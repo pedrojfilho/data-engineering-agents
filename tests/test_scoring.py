@@ -116,6 +116,26 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(result["allowed"][0]["allowed"], "logging")
         self.assertTrue(result["passed"])
 
+    def test_same_issue_reported_twice_is_a_duplicate_not_a_false_positive(self):
+        findings = [finding(t) for t in ("alpha", "beta", "gamma", "delta", "epsilon", "alpha again")]
+        result = score(findings, self.key)
+        self.assertEqual(result["false_positives"], [])
+        self.assertEqual(result["duplicates"], [{"finding": 5, "title": "alpha again", "duplicate_of": "a"}])
+        self.assertEqual(result["recall"], 1.0)
+
+    def test_duplicate_needs_the_issue_in_its_title(self):
+        findings = [finding(t) for t in ("alpha", "beta", "gamma", "delta", "epsilon")]
+        findings.append(finding("Unrelated problem", description="unlike alpha, this is something else"))
+        result = score(findings, self.key)
+        self.assertEqual(result["duplicates"], [])
+        self.assertEqual(len(result["false_positives"]), 1)
+
+    def test_duplicate_needs_the_issue_file(self):
+        findings = [finding("alpha"), finding("alpha", file="jobs/other.py")]
+        result = score(findings, self.key)
+        self.assertEqual(result["duplicates"], [])
+        self.assertEqual(len(result["false_positives"]), 1)
+
     def test_passes_at_80_percent_recall(self):
         result = score([finding(t) for t in ("alpha", "beta", "gamma", "delta")], self.key)
         self.assertEqual(result["recall"], 0.8)

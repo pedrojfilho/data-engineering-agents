@@ -140,21 +140,21 @@ def summary_text(results: list[dict[str, Any]]) -> str:
         f"Model: {', '.join(models)}",
         f"Targets: recall >= {RECALL_TARGET:.0%}, false positives <= {MAX_FALSE_POSITIVES}",
         "",
-        "| Fixture | Agent | Recall | Missed | False positives | Result | Cost (USD) | Time (s) |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Fixture | Agent | Recall | Missed | False positives | Duplicates | Result | Cost (USD) | Time (s) |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for result in results:
         s = result.get("score")
         cost, duration = _cost(result.get("cost_usd")), result.get("duration_s", "-")
         if s is None:
-            lines.append(f"| {result['fixture']} | {result['agent']} | - | - | - "
+            lines.append(f"| {result['fixture']} | {result['agent']} | - | - | - | - "
                          f"| error: {result.get('error', 'unknown')} | {cost} | {duration} |")
             continue
         missed = ", ".join(s["missed"]) or "-"
         verdict = "pass" if s["passed"] else "fail"
         lines.append(
             f"| {result['fixture']} | {result['agent']} | {s['recall']:.0%} | {missed} "
-            f"| {len(s['false_positives'])} | {verdict} | {cost} | {duration} |"
+            f"| {len(s['false_positives'])} | {len(s.get('duplicates', []))} | {verdict} | {cost} | {duration} |"
         )
     scored = [r["score"] for r in results if r.get("score")]
     if scored:
@@ -176,6 +176,30 @@ def write_summary(folder: Path, results: list[dict[str, Any]]) -> str:
     return text
 
 
+SAVED_FIELDS = ("fixture", "agent", "model", "answer", "error", "duration_s", "cost_usd")
+
+
+def rescore(source: Path, results_root: Path = RESULTS) -> tuple[Path, list[dict[str, Any]]]:
+    """Score the answers saved in a results folder again with the current answer keys, without new runs."""
+    folder = results_root / (datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S") + "-rescored")
+    folder.mkdir(parents=True, exist_ok=True)
+    results = []
+    for path in sorted(source.glob("*__*.json")):
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        result = {name: saved[name] for name in SAVED_FIELDS if name in saved}
+        result["rescored_from"] = path.parent.name
+        key_path = FIXTURES / saved.get("fixture", "") / "expected.yaml"
+        if "answer" in saved and key_path.is_file():
+            result.update(evaluate(key_path.parent, saved["answer"]))
+        else:
+            result["score"] = None
+            result.setdefault("error", "no saved answer or unknown fixture")
+        (folder / path.name).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        results.append(result)
+    write_summary(folder, results)
+    return folder, results
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fixture", action="append", help="fixture to run (repeatable); default: all")
@@ -189,6 +213,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="print the commands without running them")
     parser.add_argument("--from-output", type=Path, help="score a saved answer instead of running the CLI")
     parser.add_argument("--list", action="store_true", help="list fixtures, agents and planted issues")
+    parser.add_argument("--rescore", type=Path, metavar="RESULTS_FOLDER",
+                        help="score the answers saved in a results folder again with the current answer keys")
     return parser.parse_args(argv)
 
 
@@ -201,6 +227,15 @@ def main(argv: list[str]) -> int:
             key = load_answer_key(path / "expected.yaml")
             print(f"{name}: agents={', '.join(key.agents)}; issues={len(key.issues)}")
         return 0
+
+    if args.rescore:
+        if not args.rescore.is_dir():
+            print(f"Not a results folder: {args.rescore}", file=sys.stderr)
+            return 2
+        folder, results = rescore(args.rescore)
+        print(summary_text(results))
+        print(f"Details: {folder}")
+        return 0 if results and all(r.get("score") and r["score"]["passed"] for r in results) else 1
 
     unknown = [name for name in args.fixture or [] if name not in available]
     if unknown:
