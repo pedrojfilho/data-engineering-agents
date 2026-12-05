@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: fct_events_daily
+    description: Daily events and purchases per user.
+    columns:
+      - name: event_date
+        tests:
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+      - name: events
+        description: Number of events of the user on the day.
+      - name: purchases
+        description: Number of purchase events of the user on the day.

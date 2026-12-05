@@ -1,0 +1,36 @@
+bundle:
+  name: retail_jobs
+
+targets:
+  qa:
+    workspace:
+      host: https://qa-workspace.example.com
+  prod:
+    mode: production
+    workspace:
+      host: https://prod-workspace.example.com
+
+resources:
+  jobs:
+    sales_daily:
+      name: sales_daily_${bundle.target}
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: Europe/Lisbon
+      parameters:
+        - name: run_date
+          default: ""
+      tasks:
+        - task_key: build_daily_sales
+          notebook_task:
+            notebook_path: ../src/daily_sales.py
+
+    finance_revenue:
+      name: finance_revenue_${bundle.target}
+      parameters:
+        - name: run_date
+          default: ""
+      tasks:
+        - task_key: build_revenue_mart
+          notebook_task:
+            notebook_path: ../src/revenue_mart.py

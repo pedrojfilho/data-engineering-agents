@@ -1,0 +1,16 @@
+name: product_analytics
+version: "1.0.0"
+config-version: 2
+profile: product_analytics
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+models:
+  product_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

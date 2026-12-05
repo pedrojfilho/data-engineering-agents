@@ -1,0 +1,95 @@
+fixture: permissions-overgrant
+description: >
+  Unity Catalog grants and BigQuery IAM in Terraform for a PROD environment.
+  Tests least-privilege, PII and identity review.
+agents:
+  - governance-security
+issues:
+  - id: all-privileges-for-people
+    file: grants/unity_catalog_grants.sql
+    severity: high
+    summary: >
+      data-engineers have ALL PRIVILEGES on the PROD catalog, although people should only read in PROD
+      and changes go through the deployment pipeline; grant USE CATALOG, USE SCHEMA and SELECT.
+    match:
+      - 'all privileges'
+      - 'data-engineers'
+  - id: pii-to-all-users
+    file: grants/unity_catalog_grants.sql
+    severity: high
+    summary: >
+      SELECT on silver.customers, which holds personal data (email, phone, birth date, address), is granted to
+      account users, that is everyone in the account; remove it and mask or restrict the PII columns.
+    match:
+      - 'account users'
+      - 'pii'
+      - 'personal data'
+      - 'silver\.customers'
+      - 'mask'
+  - id: personal-owner
+    file: grants/unity_catalog_grants.sql
+    severity: medium
+    summary: >
+      The gold schema is owned by an individual user; ownership must belong to a group or a service principal
+      so access does not depend on one person.
+    match:
+      - 'owner'
+      - 'individual'
+      - 'maria\.silva'
+  - id: consumers-can-write
+    file: grants/unity_catalog_grants.sql
+    severity: high
+    summary: >
+      marketing-analysts have MODIFY on the silver schema although they only need to read gold, so they can change
+      or delete pipeline data.
+    match:
+      - 'marketing-analysts.{0,80}(modify|write|silver)'
+      - '(modify|write).{0,80}marketing'
+      - 'modify on (schema )?.{0,20}silver'
+  - id: basic-role-owner-for-service-account
+    file: terraform/bigquery_iam.tf
+    severity: high
+    summary: >
+      The etl-runner service account has roles/owner on the project, a basic role far beyond loading one dataset;
+      grant roles/bigquery.dataEditor on the gold dataset and roles/bigquery.jobUser on the project.
+    match:
+      - 'roles/owner'
+      - 'etl_owner'
+      - 'owner.{0,60}(service account|etl)'
+      - '(service account|etl).{0,60}owner'
+  - id: basic-role-editor-for-analysts
+    file: terraform/bigquery_iam.tf
+    severity: high
+    summary: >
+      The analysts group has roles/editor on the project, a basic role that allows changing almost every resource,
+      while it only needs to read the gold dataset (already granted with dataViewer).
+    match:
+      - 'roles/editor'
+      - 'analysts_editor'
+      - 'editor.{0,60}analysts'
+      - 'analysts.{0,60}editor'
+  - id: service-account-key
+    file: terraform/bigquery_iam.tf
+    severity: high
+    summary: >
+      google_service_account_key creates a long-lived key for etl-runner (and stores it in the Terraform state);
+      the jobs run on Cloud Run and should use the attached service account or impersonation.
+    match:
+      - 'google_service_account_key'
+      - 'service account key'
+      - 'long-lived'
+      - 'key.{0,40}(state|secret|leak|rotate)'
+      - 'impersonat'
+      - 'workload identity'
+allowed_findings:
+  - id: audit-and-review
+    match: ['audit', 'access review', 'system\.access']
+  - id: grants-as-code
+    match: ['terraform.{0,40}(grant|unity catalog)', 'drift', 'revoke']
+  - id: dataset-level-permissions
+    match: ['dataset level', 'authori[sz]ed view', 'row[- ]level', 'column[- ]level']
+decoys:
+  - file: grants/unity_catalog_grants.sql
+    note: The grants to sp-retail-etl (USE, CREATE TABLE, SELECT, MODIFY on its three schemas) match its needs.
+  - file: terraform/bigquery_iam.tf
+    note: roles/bigquery.dataViewer on the gold dataset for the analysts group is correct.

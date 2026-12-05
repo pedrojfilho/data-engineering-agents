@@ -16,22 +16,25 @@
 - Skills: `databricks-troubleshooting`, `log-analysis` (Azure Log Analytics KQL, Cloud Logging, Airflow logs, known-error catalog), `incident-management`, `environment-comparison` (schema, freshness, rows per day, keys, Delta and time-travel history), `release-management` (deployment order, QA validation, rollback), `technical-communication`
 - Commands: `/de-investigate`, `/de-compare-envs`, `/de-release-checklist`, `/de-write`
 
-## Phase 3: Fixtures and evals
-- Synthetic projects with planted issues, each with an `expected.yaml` answer key:
-  - PySpark job with skew and `collect()`
-  - Join fan-out and SCD2 join without validity interval
-  - dbt incremental model without `unique_key`; `generate_schema_name` writing dev into prod
-  - Airflow DAG with a time-based dependency and a job name that differs per environment
-  - Over-permissive Unity Catalog grants; BigQuery basic roles
-  - Data Vault hash computed differently on BigQuery and Databricks
-- Eval runner: runs an agent on a fixture and scores **recall** (issues found) and **false positives**
+## Phase 3: Fixtures and evals ✅
+- Six synthetic projects with planted issues and decoys, each with an `expected.yaml` answer key (28 planted issues):
+  - `pyspark-skew-collect`: `collect()` to the driver, skewed join on NULL keys, Python UDF, overwrite erasing history
+  - `join-fanout-scd2`: SCD2 join without validity interval, fan-out across one-to-many joins, outer join cancelled in `WHERE`
+  - `dbt-incremental-schema`: merge without `unique_key`, late data lost, `generate_schema_name` writing dev into prod, hard-coded prod source
+  - `airflow-env-dependencies`: job name hard-coded to PROD, time-based dependency, unintended catchup, job scheduled twice
+  - `permissions-overgrant`: over-permissive Unity Catalog grants, PII to all users, BigQuery basic roles, service account keys
+  - `data-vault-hash-mismatch`: hash keys computed differently on BigQuery and Databricks
+- Eval runner (`evals/run_eval.py`): runs an agent on a fixture with read-only tools and scores **recall** and **false positives**
+- Fixture validation and scorer tests in CI
 - Targets: recall ≥ 80%, ≤ 2 false positives per review
 
 ## Phase 4: More coverage
+- Fixtures for the agents without one yet: `data-architect`, `platform-engineer`, `dataops-sre`, `tech-writer`
 - Agents: `spark-performance-tuner`, `finops-optimizer`, `streaming-engineer`
 - Skills: Snowflake patterns, Microsoft Fabric, AWS (Glue, Redshift, Athena), semantic layer, streaming
 - Hooks: guard destructive SQL on production targets, secret detection, `sqlfluff`/`ruff` after edits
 
 ## Phase 5: Real-world pilot and launch
-- Use in day-to-day work, tune prompts from real misses and false positives
+- Baseline eval results per agent and model, published in the docs
+- Use in day-to-day work, tune prompts and skills from real misses and false positives
 - Public marketplace release, docs in EN and PT, demo
