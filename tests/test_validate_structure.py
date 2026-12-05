@@ -26,6 +26,14 @@ description: Patterns for a sample topic, used in tests only.
 # Sample skill
 """
 
+GOOD_COMMAND = """---
+description: Runs a sample review used in tests only.
+argument-hint: "[path]"
+---
+
+# Sample command
+"""
+
 
 class RepoFixture:
     def __init__(self) -> None:
@@ -41,6 +49,10 @@ class RepoFixture:
         )
         (self.root / "agents").mkdir()
         (self.root / "skills").mkdir()
+        (self.root / "commands").mkdir()
+
+    def add_command(self, filename: str, content: str) -> None:
+        (self.root / "commands" / filename).write_text(content, encoding="utf-8")
 
     def add_agent(self, filename: str, content: str) -> None:
         (self.root / "agents" / filename).write_text(content, encoding="utf-8")
@@ -78,14 +90,14 @@ class ValidateTest(unittest.TestCase):
     def test_empty_repo_is_valid(self):
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 0, "skills": 0})
+        self.assertEqual(counts, {"agents": 0, "skills": 0, "commands": 0})
 
     def test_valid_agent_and_skill(self):
         self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
         self.repo.add_skill("sample-skill", GOOD_SKILL)
         errors, counts = validate(self.repo.root)
         self.assertEqual(errors, [])
-        self.assertEqual(counts, {"agents": 1, "skills": 1})
+        self.assertEqual(counts, {"agents": 1, "skills": 1, "commands": 0})
 
     def test_agent_readme_is_ignored(self):
         self.repo.add_agent("README.md", "# Agents")
@@ -126,6 +138,59 @@ class ValidateTest(unittest.TestCase):
         (self.repo.root / ".claude-plugin" / "plugin.json").write_text("{bad", encoding="utf-8")
         errors, _ = validate(self.repo.root)
         self.assertTrue(any("invalid JSON" in e for e in errors))
+
+    def test_valid_command(self):
+        self.repo.add_command("de-sample.md", GOOD_COMMAND)
+        errors, counts = validate(self.repo.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts["commands"], 1)
+
+    def test_command_without_description(self):
+        self.repo.add_command("de-sample.md", "---\nargument-hint: x\n---\n# Sample")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("description" in e for e in errors))
+
+    def test_command_name_must_be_kebab_case(self):
+        self.repo.add_command("De_Sample.md", GOOD_COMMAND)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("kebab-case" in e for e in errors))
+
+    def test_command_references_existing_agent(self):
+        self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
+        self.repo.add_command(
+            "de-sample.md",
+            GOOD_COMMAND + "\n- `sample-reviewer`: reviews.\nDelegate to the `sample-reviewer` agent.\n",
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(errors, [])
+
+    def test_command_references_unknown_agent(self):
+        self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
+        self.repo.add_command(
+            "de-sample.md", GOOD_COMMAND + "\n- `ghost-reviewer`: reviews.\nAsk the `other-ghost` agent.\n"
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(
+            sorted(e.split("'")[1] for e in errors), ["ghost-reviewer", "other-ghost"]
+        )
+
+    def test_agent_references_existing_skill(self):
+        self.repo.add_skill("sample-skill", GOOD_SKILL)
+        self.repo.add_agent(
+            "sample-reviewer.md", GOOD_AGENT + "\n- Use the skill `sample-skill` for reference patterns.\n"
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(errors, [])
+
+    def test_agent_references_unknown_skill(self):
+        self.repo.add_skill("sample-skill", GOOD_SKILL)
+        self.repo.add_agent(
+            "sample-reviewer.md",
+            GOOD_AGENT + "\n- Use the skills `sample-skill` and `ghost-skill` for reference patterns.\n",
+        )
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("unknown skill 'ghost-skill'", errors[0])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ Thanks for helping data engineers work better with AI agents!
 2. **One change per PR.** A new agent, a new skill or a fix. Small PRs get reviewed faster.
 3. **Every agent needs a test.** From Phase 2 on, a new agent must come with a fixture and an eval (see [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 4. **English for agents and skills**, so they work for everyone. Docs may also have a Portuguese version.
+5. **Generic, not project-specific.** Agents must not hard-code any company's conventions. Project-specific facts come from the user's `DATA_PLATFORM.md` (see the `project-context` skill).
+6. **Agents follow the working method.** Each agent has a `## How you work` section with the six steps of the `working-method` skill.
 
 ## Adding an agent
 
@@ -25,6 +27,7 @@ Thanks for helping data engineers work better with AI agents!
 2. The `name` must match the file name (kebab-case). `model` is one of `sonnet`, `opus`, `haiku`, `inherit`.
 3. Write a `description` that says **when** to use the agent (it is how the assistant decides to call it).
 4. Give it only the `tools` it needs. Reviewers usually need `Read, Grep, Glob` only.
+5. Point to related skills with the sentence ``Use the skill `skill-name` for reference patterns.`` The validator checks that those skills exist.
 
 ## Adding a skill
 
@@ -38,6 +41,11 @@ Thanks for helping data engineers work better with AI agents!
    ```
 
 2. The `name` must match the folder name.
+
+## Adding a command
+
+1. Create `commands/<command-name>.md` (kebab-case, prefixed with `de-`) with a `description` and an optional `argument-hint` in the frontmatter.
+2. Use `$ARGUMENTS` for what the user types after the command, and say which agents to call.
 
 ## Before opening a PR
 

@@ -1,3 +1,3 @@
 # Commands
 
-Slash commands that orchestrate agents, e.g. `/de-review-pipeline`. Coming in Phase 1.
+Slash commands that orchestrate agents. One Markdown file per command, with a `description` in the frontmatter; `$ARGUMENTS` receives what the user typed after the command.
