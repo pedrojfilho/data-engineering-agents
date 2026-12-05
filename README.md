@@ -40,7 +40,7 @@ hooks/            automatic guardrails (e.g. block DROP on prod)
 rules/            shared conventions (naming, layers, SQL style)
 fixtures/         synthetic sample projects with planted issues
 evals/            automated tests that measure each agent against fixtures
-docs/             roadmap, templates and guides
+docs/             roadmap and guides
 scripts/          repository tooling (structure validation)
 tests/            tests for the tooling
 ```
@@ -54,7 +54,7 @@ tests/            tests for the tooling
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Start from the templates in [`docs/templates`](docs/templates) and run the validator before opening a PR:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and run the validator before opening a PR:
 
 ```bash
 python scripts/validate_structure.py

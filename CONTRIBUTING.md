@@ -11,15 +11,33 @@ Thanks for helping data engineers work better with AI agents!
 
 ## Adding an agent
 
-1. Copy [`docs/templates/agent-template.md`](docs/templates/agent-template.md) to `agents/<agent-name>.md`.
-2. The `name` in the frontmatter must match the file name.
+1. Create `agents/<agent-name>.md` starting with this frontmatter:
+
+   ```markdown
+   ---
+   name: agent-name
+   description: What the agent does and when to use it.
+   tools: Read, Grep, Glob
+   model: sonnet
+   ---
+   ```
+
+2. The `name` must match the file name (kebab-case). `model` is one of `sonnet`, `opus`, `haiku`, `inherit`.
 3. Write a `description` that says **when** to use the agent (it is how the assistant decides to call it).
 4. Give it only the `tools` it needs. Reviewers usually need `Read, Grep, Glob` only.
 
 ## Adding a skill
 
-1. Copy [`docs/templates/skill-template.md`](docs/templates/skill-template.md) to `skills/<skill-name>/SKILL.md`.
-2. The `name` in the frontmatter must match the folder name.
+1. Create `skills/<skill-name>/SKILL.md` starting with this frontmatter:
+
+   ```markdown
+   ---
+   name: skill-name
+   description: What knowledge the skill provides and when to load it.
+   ---
+   ```
+
+2. The `name` must match the folder name.
 
 ## Before opening a PR
 

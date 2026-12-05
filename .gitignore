@@ -103,3 +103,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------------------------------------------------------------
+# Local-only authoring templates
+# ---------------------------------------------------------------
+docs/templates/
