@@ -11,13 +11,10 @@
 - Skills: architecture and modeling (medallion, dimensional, Data Vault, data products), engineering (incremental loading, join integrity, data quality), dbt (structure, macros, troubleshooting), orchestration (Airflow, lineage), platforms (Databricks, BigQuery, Snowflake equivalents, Unity Catalog, bundles, Azure DevOps)
 - Commands: `/de-review-pipeline`, `/de-architecture-review`, `/de-review-dbt`, `/de-check-joins`, `/de-validate-orchestration`, `/de-validate`, `/de-init-context`
 
-## Phase 2: Operate & communicate
-- `dataops-sre` agent: investigate job, pipeline and access failures from errors, stack traces and logs; separate symptoms from root cause; incident patterns and automation
-- Environment validation: compare tables between environments (schema, counts, keys, history), Delta / time-travel history, freshness; classify expected differences vs real problems; `/de-compare-envs`
-- Release management: pre-PR validation, deployment checklists, release dependencies, rollback procedures; `/de-release-checklist`
-- `tech-writer` agent: ticket comments, PR descriptions, investigation reports and stakeholder messages (Portuguese or English)
-- `/de-investigate`: entry point that routes a problem to the right agents using the working method
-- Skills: log analysis (Azure Log Analytics KQL, Cloud Logging, Databricks system tables), environment comparison, release checklists
+## Phase 2: Operate & communicate ✅
+- Agents: `dataops-sre` (failures from errors, stack traces and logs; symptoms vs root cause; incidents; automation of operational work) and `tech-writer` (ticket comments, PR descriptions, notices, reports and status updates in English or Portuguese)
+- Skills: `databricks-troubleshooting`, `log-analysis` (Azure Log Analytics KQL, Cloud Logging, Airflow logs, known-error catalog), `incident-management`, `environment-comparison` (schema, freshness, rows per day, keys, Delta and time-travel history), `release-management` (deployment order, QA validation, rollback), `technical-communication`
+- Commands: `/de-investigate`, `/de-compare-envs`, `/de-release-checklist`, `/de-write`
 
 ## Phase 3: Fixtures and evals
 - Synthetic projects with planted issues, each with an `expected.yaml` answer key:

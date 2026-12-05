@@ -1,7 +1,7 @@
 {
   "name": "data-engineering-agents",
-  "version": "0.1.0",
-  "description": "A team of AI agents, skills and guardrails for Data Engineering on Databricks, BigQuery and Snowflake: architecture, data modeling, pipelines and ETL/ELT, dbt, orchestration and lineage, data quality, permissions and CI/CD.",
+  "version": "0.2.0",
+  "description": "A team of AI agents, skills and guardrails for Data Engineering on Databricks, BigQuery and Snowflake: architecture, data modeling, pipelines and ETL/ELT, dbt, orchestration and lineage, data quality, permissions, CI/CD and releases, troubleshooting and incidents, and technical communication.",
   "author": {
     "name": "Pedro Filho",
     "url": "https://www.linkedin.com/in/pedro-jsfilho"
@@ -28,6 +28,9 @@
     "lineage",
     "orchestration",
     "dataops",
+    "troubleshooting",
+    "incident-management",
+    "release-management",
     "agents",
     "skills"
   ]

@@ -2,9 +2,9 @@
 
 **A team of AI agents, skills and guardrails for Data Engineering.**
 
-Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist and a platform engineer. They help you design, build, review and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, performance and cost**, on the platform you actually use.
+Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 1.** 8 agents, 19 skills and 7 commands are available. Operations, incident and communication agents are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 2.** 10 agents, 25 skills and 11 commands are available. Synthetic fixtures and automated evals are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -34,7 +34,9 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Orchestration | Airflow (open source, Astronomer, Cloud Composer), Databricks Lakeflow Jobs, dependencies and lineage |
 | Data quality | Profiling, validations, join integrity, reconciliation, data contracts |
 | Governance | Unity Catalog, BigQuery IAM, Snowflake RBAC, PII, secrets, access errors |
-| Delivery | Databricks Asset Bundles, Terraform, Azure DevOps, GitHub Actions, Cloud Build |
+| Delivery | Databricks Asset Bundles, Terraform, Azure DevOps, GitHub Actions, Cloud Build, release plans and rollback |
+| Operations | Troubleshooting from errors and logs (Databricks, Airflow, Log Analytics KQL, Cloud Logging), incidents, QA vs PROD comparison, automation of recurring checks |
+| Communication | Ticket comments, PR descriptions, deployment notices, reports and status updates in English, Portuguese (Portugal) or Portuguese (Brazil) |
 
 ## Agents
 
@@ -48,6 +50,8 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | `data-quality-engineer` | Profiling, validations, join cardinality, reconciliation, data contracts |
 | `governance-security` | Least privilege, service identities, PII, secrets, diagnosing access errors |
 | `platform-engineer` | Infrastructure as code, bundles, CI/CD, environment promotion, compute sizing |
+| `dataops-sre` | Investigates failures from errors, stack traces and logs; incidents; QA vs PROD differences; automation of operational work |
+| `tech-writer` | Ticket comments, PR descriptions, deployment notices, reports and status updates, in English or Portuguese |
 
 ## Commands
 
@@ -60,6 +64,10 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | `/de-check-joins [query or model]` | Join-by-join analysis with validation queries in your dialect |
 | `/de-validate-orchestration [dag] [env]` | Dependency map and pre-deployment checklist for QA or PROD |
 | `/de-validate [table or model]` | Data quality checks ready to paste in your framework |
+| `/de-investigate [problem]` | Routes a failure to the right agent; hypotheses, root cause, fix, validation and ticket comment |
+| `/de-compare-envs [tables] [env A] [env B]` | Schema, freshness, rows per day, keys and history between environments, with a report |
+| `/de-release-checklist [branch or PR] [env]` | Deployment order, QA validation, post-deployment checks, rollback and communication |
+| `/de-write [type] [language] [notes]` | Ticket comments, PR descriptions, notices and reports, ready to paste |
 
 ## Skills
 
@@ -71,6 +79,8 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | dbt | `dbt-project-structure`, `dbt-macros`, `dbt-troubleshooting` |
 | Orchestration | `airflow-dag-patterns`, `lineage-and-dependencies` |
 | Platforms | `platform-equivalents`, `bigquery-patterns`, `unity-catalog-permissions`, `databricks-asset-bundles`, `azure-devops-yaml-pipelines` |
+| Operations | `databricks-troubleshooting`, `log-analysis`, `incident-management`, `environment-comparison`, `release-management` |
+| Communication | `technical-communication` |
 
 ## Installation
 
