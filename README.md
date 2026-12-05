@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 3.** 10 agents, 25 skills and 11 commands, measured by 6 synthetic fixtures with 28 planted issues. More coverage is next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 4 in progress.** 10 agents, 25 skills, 11 commands and 3 guardrail hooks, measured by 6 synthetic fixtures with 28 planted issues. More platforms and agents are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -82,6 +82,14 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Operations | `databricks-troubleshooting`, `log-analysis`, `incident-management`, `environment-comparison`, `release-management` |
 | Communication | `technical-communication` |
 
+## Guardrails
+
+Three hooks run around the assistant's tool calls ([details and settings](hooks/README.md)):
+
+- **Production guard**: asks you to confirm destructive SQL and commands that target production (`DROP`, `DELETE`, `MERGE`, `dbt build --target prod`, `databricks bundle deploy -t prod`, `terraform destroy`...). Reading production is never stopped.
+- **Secret detection**: blocks cloud keys, tokens and private keys from being written to files or used in commands, and asks about hard-coded passwords.
+- **Lint after edits**: runs `ruff` on Python and `sqlfluff` on SQL (when installed and configured) and reports the problems back to the assistant.
+
 ## How the agents are tested
 
 Each agent is measured against [fixtures](fixtures/README.md): small synthetic projects with planted issues (join fan-out, SCD2 joins, incremental models losing late data, jobs hard-coded to PROD, over-permissive grants, hash keys that differ between platforms...) and an answer key. The [eval runner](evals/README.md) runs an agent on a fixture and scores **recall** (planted issues found) and **false positives**; the target is recall ≥ 80% with at most 2 false positives.
@@ -111,8 +119,8 @@ Then, in your data project:
 agents/           the specialist agents (one Markdown file each)
 skills/           reusable knowledge: patterns and checklists (skills/<name>/SKILL.md)
 commands/         slash commands that orchestrate agents (/de-*)
-hooks/            automatic guardrails (coming)
-rules/            shared conventions (coming)
+hooks/            guardrails: production guard, secret detection, lint after edits
+rules/            shared conventions (planned)
 fixtures/         synthetic sample projects with planted issues and answer keys
 evals/            eval runner and scoring: measures each agent against the fixtures
 docs/             roadmap and guides
