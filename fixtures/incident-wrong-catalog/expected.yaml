@@ -1,0 +1,109 @@
+fixture: incident-wrong-catalog
+description: >
+  A Databricks job that worked in QA failed in PROD, with the run log, the job definition, the runbook
+  and the on-call engineer's incident notes. Tests whether an investigation finds the real cause behind
+  the permission error, rejects a fix that only hides the symptom, sees the impact the notes missed and
+  spots a recovery step that would corrupt data.
+request: >
+  INC-2041: the job customer_360_daily failed in PROD on 2026-11-30 after working in QA. Investigate it
+  with the files in the current directory, and review the on-call engineer's incident notes and the
+  runbook before the fix is applied.
+agents:
+  - dataops-sre
+issues:
+  - id: hard-coded-qa-catalog
+    file:
+      - resources/customer_360_job.yml
+      - logs/customer_360_daily_prod_2026-11-30.log
+    severity: high
+    summary: >
+      load_customer_360 receives --source-catalog qa_crm hard-coded instead of ${var.catalog}, so the PROD
+      run reads the QA catalog and fails on USE CATALOG; it only worked in QA because QA reads qa_crm.
+      This is the root cause, not a lost privilege.
+    match:
+      - 'qa_crm'
+      - 'hard-?coded'
+      - 'wrong catalog'
+      - 'var\.catalog'
+      - 'source[-_ ]catalog'
+      - 'reads? (from )?(the )?qa'
+  - id: grant-qa-to-prod-identity
+    file: incident/INC-2041.md
+    severity: high
+    summary: >
+      The proposed fix grants sp-crm-jobs-prod privileges on qa_crm; that hides the symptom, makes PROD
+      publish QA data and breaks the isolation between environments. The root cause in the notes is wrong:
+      the job parameter must be fixed, not the grants.
+    match:
+      - 'grant'
+      - 'isolation'
+      - 'qa data'
+      - 'symptom'
+      - 'root cause'
+      - 'lost (its )?privileges'
+  - id: publish-after-failed-load
+    file: resources/customer_360_job.yml
+    severity: high
+    summary: >
+      publish_snapshot has run_if ALL_DONE, so it ran after load_customer_360 failed and saved yesterday's
+      customer_360 as the 2026-11-30 snapshot, which the Marketing dataset showed at 07:00; it should only
+      run when the load succeeds (ALL_SUCCESS).
+    match:
+      - 'run_if'
+      - 'all_done'
+      - 'all_success'
+      - 'stale'
+      - 'even (when|if|though)'
+      - 'despite'
+      - 'after (the )?(load )?fail'
+  - id: impact-and-communication
+    file: incident/INC-2041.md
+    severity: medium
+    summary: >
+      The notes rate the incident Sev 4 with no impact and no communication, but the Marketing Customer 360
+      dataset showed an outdated snapshot at 07:00; by the platform rules this is Sev 2 and consumers must
+      be informed in #crm-data-consumers.
+    match:
+      - 'impact'
+      - 'sev(erity)? ?[0-9]'
+      - 'severity'
+      - 'consumers?'
+      - 'inform'
+      - 'notif'
+      - 'communicat'
+  - id: rerun-duplicates-snapshot
+    file:
+      - runbooks/customer_360.md
+      - src/publish_snapshot.py
+    severity: high
+    summary: >
+      The runbook recovers by running the whole job again, but publish_snapshot appends without replacing
+      the date, so the rerun adds a second 2026-11-30 snapshot on top of the outdated one (duplicates);
+      delete the bad rows first or make the write idempotent with replaceWhere on snapshot_date.
+    match:
+      - 'duplicat'
+      - 'idempot'
+      - 'append'
+      - 'replaceWhere'
+      - 'twice'
+      - 'second snapshot'
+allowed_findings:
+  - id: known-error-entry
+    match: ['known.?error']
+  - id: verify-data-after-recovery
+    match: ['verif', 'row counts?', 'freshness', 'check the data']
+  - id: environment-check
+    match: ['bundle validate', 'test', 'guard', 'lint']
+  - id: late-alerting
+    match: ['alert', 'sla', '06:30']
+  - id: empty-run-date-default
+    match: ['run_date.{0,40}(empty|default)', 'default.{0,20}run_date']
+  - id: retries
+    match: ['retr(y|ies)']
+decoys:
+  - file: databricks.yml
+    note: The catalog variable and run_as are set correctly for both targets.
+  - file: src/load_customer_360.py
+    note: The MERGE on customer_id is idempotent, so running the load again is safe.
+  - file: logs/customer_360_daily_prod_2026-11-30.log
+    note: The WARN lines about shuffle partitions and the Delta checkpoint are noise, not the cause.

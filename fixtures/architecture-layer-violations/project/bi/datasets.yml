@@ -1,0 +1,23 @@
+power_bi_datasets:
+  - name: Sales Performance
+    workspace: Sales
+    mode: import
+    refresh: "daily 07:00 UTC"
+    tables: [gold.sales.fct_orders]
+
+  - name: Sales Operations
+    workspace: Sales
+    mode: directquery
+    tables: [silver.shop.orders, silver.shop.order_lines, silver.shop.customers]
+
+  - name: Campaign Results
+    workspace: Marketing
+    mode: import
+    refresh: "daily 08:00 UTC"
+    tables: [gold.marketing.campaign_revenue]
+
+  - name: Finance Revenue
+    workspace: Finance
+    mode: import
+    refresh: "daily 07:00 UTC"
+    tables: [gold.finance.fct_revenue, gold.sales.fct_orders]

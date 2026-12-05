@@ -1,0 +1,35 @@
+bundle:
+  name: logistics
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the target environment
+    default: dev_logistics
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-3333333333333333.13.azuredatabricks.net
+
+  qa:
+    mode: production
+    workspace:
+      host: https://adb-4444444444444444.14.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: qa_logistics
+    run_as:
+      service_principal_name: 11111111-2222-3333-4444-555555555555
+
+  prod:
+    mode: development
+    workspace:
+      host: https://adb-5555555555555555.15.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prod_logistics

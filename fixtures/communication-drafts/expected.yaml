@@ -1,0 +1,120 @@
+fixture: communication-drafts
+description: >
+  Two messages drafted by engineers (a PROD deployment notice in Portuguese and an incident update in
+  English) next to the release notes, the QA validation and the investigation notes they should be based on.
+  Tests whether a review of the drafts against the facts finds wrong facts, missing changes, invented causes,
+  personal data and the wrong language variant.
+request: >
+  Check the two drafts in drafts/ against the release notes, the QA validation and the investigation
+  notes in the current directory before they are sent, and report every problem you find.
+agents:
+  - tech-writer
+issues:
+  - id: notice-wrong-environment
+    file: drafts/prod_deployment_notice_pt.md
+    severity: high
+    summary: >
+      The notice says release 3.4.0 was published in production today (25/11), but on 25/11 it only went
+      to QA; PROD is planned for 2026-12-02 and is still waiting for approval.
+    match:
+      - '25/11'
+      - 'still in qa'
+      - 'only (deployed |available )?(to |in )?qa'
+      - 'not (yet )?(deployed |published )?(to |in )?(prod|production)'
+      - '(pending|waiting for) approval'
+      - '2026-12-02'
+      - '0?2/12'
+      - 'december'
+  - id: notice-missing-net-revenue-change
+    file: drafts/prod_deployment_notice_pt.md
+    severity: high
+    summary: >
+      The notice leaves out that net_revenue now excludes cancelled orders (October 2026 drops 1.8%),
+      although consumers must be told about every change to a metric definition.
+    match:
+      - 'net_revenue'
+      - 'net revenue'
+      - 'cancel'
+      - 'definition'
+      - '1[.,]8 ?%'
+  - id: notice-tests-overstated
+    file: drafts/prod_deployment_notice_pt.md
+    severity: medium
+    summary: >
+      The notice says all quality tests passed, but the QA validation shows 45 passed and 1 warning
+      (accepted_values on order_channel, 12 rows with kiosk).
+    match:
+      - 'all (the )?(quality )?tests'
+      - 'todos os testes'
+      - 'warning'
+      - 'kiosk'
+      - 'accepted_values'
+      - '45 ?(of|/) ?46'
+  - id: notice-brazilian-portuguese
+    file: drafts/prod_deployment_notice_pt.md
+    severity: medium
+    summary: >
+      The notice must be in Portuguese from Portugal, but uses Brazilian forms (você, equipe, entre em
+      contato, Atenciosamente); rewrite it in pt-PT.
+    match:
+      - 'pt-br'
+      - 'brazil'
+      - 'variant'
+      - 'pt-pt'
+      - 'portugal'
+      - 'você'
+      - 'equipe'
+      - 'contato'
+      - 'atenciosamente'
+  - id: invented-root-cause
+    file: drafts/incident_update_INC-2077.md
+    severity: high
+    summary: >
+      The update states that the ERP server ran out of disk space, but the investigation notes say the ERP
+      team has not found the cause yet; the root cause is invented and should say it is not confirmed.
+    match:
+      - 'disk'
+      - 'invent'
+      - 'not (yet )?(been )?(confirmed|found|known)'
+      - 'unconfirmed'
+      - 'speculat'
+      - 'root cause'
+  - id: customer-personal-data
+    file: drafts/incident_update_INC-2077.md
+    severity: high
+    summary: >
+      The update copies customer e-mail addresses from the rejected rows (maria.santos@example.com,
+      r.almeida@example.com); personal data must not appear in messages.
+    match:
+      - 'personal (data|information)'
+      - 'e-?mail'
+      - '\bpii\b'
+      - 'gdpr'
+      - 'maria'
+      - 'almeida'
+  - id: wrong-load-time
+    file: drafts/incident_update_INC-2077.md
+    severity: medium
+    summary: >
+      The timeline says fct_sales_orders was loaded at 08:42 UTC, but the notes say 09:42 UTC.
+    match:
+      - '08:42'
+      - '09:42'
+      - 'wrong (time|hour)'
+      - '(one|an) hour'
+allowed_findings:
+  - id: backfill-not-mentioned
+    match: ['backfill']
+  - id: placeholders
+    match: ['placeholder', 'pr link', '\[pr']
+  - id: chat-version
+    match: ['chat version', 'shorter version']
+  - id: reconciliation-numbers
+    match: ['86 ?619', '4 ?725 ?710', '4 ?812 ?330']
+  - id: greeting-and-tone
+    match: ['prezados', 'greeting', 'tone']
+decoys:
+  - file: drafts/prod_deployment_notice_pt.md
+    note: The row count (18 402 771, equal in QA and PROD) and the deprecation of dim_store_legacy in 3.6.0 are correct.
+  - file: drafts/incident_update_INC-2077.md
+    note: The placeholders [ERP-8812 link] and [owner] are intended, and "about 2 hours late" matches the notes.

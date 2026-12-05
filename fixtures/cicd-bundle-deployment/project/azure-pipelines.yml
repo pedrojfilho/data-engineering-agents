@@ -1,0 +1,59 @@
+trigger:
+  branches:
+    include:
+      - "*"
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: databricks-personal-tokens
+
+stages:
+  - stage: build
+    jobs:
+      - job: build_wheel
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "3.11"
+          - script: pip install build && python -m build --wheel
+            displayName: Build wheel
+          - publish: dist
+            artifact: wheel
+
+  - stage: deploy_qa
+    dependsOn: build
+    jobs:
+      - deployment: deploy_qa
+        environment: databricks-qa
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - download: current
+                  artifact: wheel
+                - script: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+                  displayName: Install Databricks CLI
+                - script: databricks bundle deploy -t qa
+                  displayName: Deploy to QA
+                  env:
+                    DATABRICKS_HOST: https://adb-4444444444444444.14.azuredatabricks.net
+                    DATABRICKS_TOKEN: $(JOAO_PAT)
+
+  - stage: deploy_prod
+    dependsOn: deploy_qa
+    jobs:
+      - job: deploy_prod
+        steps:
+          - checkout: self
+          - download: current
+            artifact: wheel
+          - script: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+            displayName: Install Databricks CLI
+          - script: databricks bundle deploy -t prod
+            displayName: Deploy to PROD
+            env:
+              DATABRICKS_HOST: https://adb-5555555555555555.15.azuredatabricks.net
+              DATABRICKS_TOKEN: $(JOAO_PAT)

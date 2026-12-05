@@ -1,0 +1,43 @@
+resources:
+  jobs:
+    customer_360_daily:
+      name: customer_360_daily
+      max_concurrent_runs: 1
+      parameters:
+        - name: run_date
+          default: ""
+      email_notifications:
+        on_failure:
+          - crm-data-alerts@example.com
+      job_clusters:
+        - job_cluster_key: main
+          new_cluster:
+            spark_version: 16.4.x-scala2.12
+            node_type_id: m6gd.2xlarge
+            num_workers: 6
+            data_security_mode: SINGLE_USER
+      tasks:
+        - task_key: load_customer_360
+          job_cluster_key: main
+          spark_python_task:
+            python_file: ../src/load_customer_360.py
+            parameters:
+              - --source-catalog
+              - qa_crm
+              - --target-catalog
+              - ${var.catalog}
+              - --run-date
+              - "{{job.parameters.run_date}}"
+
+        - task_key: publish_snapshot
+          depends_on:
+            - task_key: load_customer_360
+          run_if: ALL_DONE
+          job_cluster_key: main
+          spark_python_task:
+            python_file: ../src/publish_snapshot.py
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --run-date
+              - "{{job.parameters.run_date}}"
