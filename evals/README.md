@@ -30,6 +30,9 @@ python evals/run_eval.py
 # the same, four runs at a time
 python evals/run_eval.py --model sonnet --jobs 4
 
+# three runs of everything with another model, to see how much the results vary
+python evals/run_eval.py --model haiku --repeat 3 --jobs 4
+
 # one fixture, one agent, a given model
 python evals/run_eval.py --fixture dbt-incremental-schema --agent dbt-engineer --model sonnet
 
@@ -43,21 +46,21 @@ python evals/run_eval.py --fixture dbt-incremental-schema --agent dbt-engineer -
 python evals/run_eval.py --rescore evals/results/20261205-182900
 ```
 
-Results go to `evals/results/<timestamp>/` (ignored by git): one JSON file per run with the answer, the findings and the score, plus `summary.md`:
+Results go to `evals/results/<timestamp>-<model>/` (ignored by git): one JSON file per run with the answer, the findings, the score and the model ids that answered, plus `summary.md`:
 
 ```
-Model: sonnet
+Model: sonnet (claude-sonnet-5-5)
 Targets: recall >= 80%, false positives <= 2
 
-| Fixture | Agent | Recall | Missed | False positives | Result | Cost (USD) | Time (s) |
-|---|---|---|---|---|---|---|---|
-| join-fanout-scd2 | data-quality-engineer | 100% | - | 0 | pass | 0.10 | 51.4 |
+| Fixture | Agent | Recall | Missed | False positives | Duplicates | Result | Cost (USD) | Time (s) |
+|---|---|---|---|---|---|---|---|---|
+| join-fanout-scd2 | data-quality-engineer | 100% | - | 0 | 0 | pass | 0.10 | 51.4 |
 
 Overall recall: 3/3 (100%); false positives: 0; runs passed: 1/1
 Total cost: 0.10 USD
 ```
 
-The cost is the one the CLI reports for each run. The latest published results are in the [baseline](BASELINE.md).
+The cost is the one the CLI reports for each run. `--model` overrides the model in the agent's definition; without it, each agent runs on its own default. With `--repeat`, the table gets a Run column and the summary ends with the spread: recall, false positives and passes per repetition, and per fixture the lowest recall, how often each issue was missed and the range of false positives. The latest published results are in the [baseline](BASELINE.md).
 
 ## Reading the results
 
