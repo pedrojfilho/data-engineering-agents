@@ -1,0 +1,132 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+from validate_structure import parse_frontmatter, validate  # noqa: E402
+
+GOOD_AGENT = """---
+name: sample-reviewer
+description: Reviews sample pipelines for correctness and cost issues.
+tools: Read, Grep, Glob
+model: sonnet
+---
+
+# Sample reviewer
+"""
+
+GOOD_SKILL = """---
+name: sample-skill
+description: Patterns for a sample topic, used in tests only.
+---
+
+# Sample skill
+"""
+
+
+class RepoFixture:
+    def __init__(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        plugin = self.root / ".claude-plugin"
+        plugin.mkdir()
+        (plugin / "plugin.json").write_text(
+            json.dumps({"name": "x", "version": "0.1.0", "description": "d"}), encoding="utf-8"
+        )
+        (plugin / "marketplace.json").write_text(
+            json.dumps({"name": "x", "owner": {"name": "o"}, "plugins": []}), encoding="utf-8"
+        )
+        (self.root / "agents").mkdir()
+        (self.root / "skills").mkdir()
+
+    def add_agent(self, filename: str, content: str) -> None:
+        (self.root / "agents" / filename).write_text(content, encoding="utf-8")
+
+    def add_skill(self, folder: str, content: str | None) -> None:
+        skill_dir = self.root / "skills" / folder
+        skill_dir.mkdir()
+        if content is not None:
+            (skill_dir / "SKILL.md").write_text(content, encoding="utf-8")
+
+    def cleanup(self) -> None:
+        self._tmp.cleanup()
+
+
+class ParseFrontmatterTest(unittest.TestCase):
+    def test_parses_keys(self):
+        meta = parse_frontmatter(GOOD_AGENT)
+        self.assertEqual(meta["name"], "sample-reviewer")
+        self.assertEqual(meta["model"], "sonnet")
+
+    def test_missing_frontmatter(self):
+        self.assertIsNone(parse_frontmatter("# no frontmatter"))
+
+    def test_unclosed_frontmatter(self):
+        self.assertIsNone(parse_frontmatter("---\nname: x\n"))
+
+
+class ValidateTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = RepoFixture()
+
+    def tearDown(self):
+        self.repo.cleanup()
+
+    def test_empty_repo_is_valid(self):
+        errors, counts = validate(self.repo.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {"agents": 0, "skills": 0})
+
+    def test_valid_agent_and_skill(self):
+        self.repo.add_agent("sample-reviewer.md", GOOD_AGENT)
+        self.repo.add_skill("sample-skill", GOOD_SKILL)
+        errors, counts = validate(self.repo.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {"agents": 1, "skills": 1})
+
+    def test_agent_readme_is_ignored(self):
+        self.repo.add_agent("README.md", "# Agents")
+        errors, _ = validate(self.repo.root)
+        self.assertEqual(errors, [])
+
+    def test_agent_name_must_match_file(self):
+        self.repo.add_agent("other-name.md", GOOD_AGENT)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("must match file name" in e for e in errors))
+
+    def test_agent_unknown_tool_and_model(self):
+        bad = GOOD_AGENT.replace("Read, Grep, Glob", "Read, Teleport").replace("sonnet", "gpt")
+        self.repo.add_agent("sample-reviewer.md", bad)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("unknown tools" in e for e in errors))
+        self.assertTrue(any("model 'gpt'" in e for e in errors))
+
+    def test_agent_short_description(self):
+        bad = GOOD_AGENT.replace(
+            "Reviews sample pipelines for correctness and cost issues.", "Short"
+        )
+        self.repo.add_agent("sample-reviewer.md", bad)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("description" in e for e in errors))
+
+    def test_skill_without_skill_md(self):
+        self.repo.add_skill("empty-skill", None)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("missing SKILL.md" in e for e in errors))
+
+    def test_skill_name_must_match_folder(self):
+        self.repo.add_skill("another-skill", GOOD_SKILL)
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("must match folder name" in e for e in errors))
+
+    def test_invalid_manifest_json(self):
+        (self.repo.root / ".claude-plugin" / "plugin.json").write_text("{bad", encoding="utf-8")
+        errors, _ = validate(self.repo.root)
+        self.assertTrue(any("invalid JSON" in e for e in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()

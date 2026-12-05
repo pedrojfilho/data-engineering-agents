@@ -1,0 +1,24 @@
+{
+  "name": "data-engineering-agents",
+  "version": "0.1.0",
+  "description": "A team of AI agents, skills and guardrails for Data Engineering: pipelines, ETL/ELT, data quality, permissions, performance and cost on Databricks, dbt, Airflow and Spark.",
+  "author": {
+    "name": "Pedro Filho",
+    "url": "https://www.linkedin.com/in/pedro-jsfilho"
+  },
+  "homepage": "https://github.com/pedrojfilho/data-engineering-agents",
+  "repository": "https://github.com/pedrojfilho/data-engineering-agents",
+  "license": "MIT",
+  "keywords": [
+    "data-engineering",
+    "databricks",
+    "dbt",
+    "airflow",
+    "spark",
+    "lakehouse",
+    "data-quality",
+    "dataops",
+    "agents",
+    "skills"
+  ]
+}
