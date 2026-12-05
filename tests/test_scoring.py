@@ -123,6 +123,16 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(result["duplicates"], [{"finding": 5, "title": "alpha again", "duplicate_of": "a"}])
         self.assertEqual(result["recall"], 1.0)
 
+    def test_credit_goes_to_the_finding_whose_title_names_the_issue(self):
+        findings = [finding(t) for t in ("beta", "gamma", "delta", "epsilon")]
+        findings.insert(0, finding("Something else", description="mentions alpha in passing"))
+        findings.append(finding("alpha"))
+        result = score(findings, self.key)
+        credited = {m["issue"]: m["title"] for m in result["matched"]}
+        self.assertEqual(credited["a"], "alpha")
+        self.assertEqual(result["recall"], 1.0)
+        self.assertEqual([fp["title"] for fp in result["false_positives"]], ["Something else"])
+
     def test_duplicate_needs_the_issue_in_its_title(self):
         findings = [finding(t) for t in ("alpha", "beta", "gamma", "delta", "epsilon")]
         findings.append(finding("Unrelated problem", description="unlike alpha, this is something else"))
