@@ -4,7 +4,7 @@
 
 Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 4 in progress.** 10 agents, 25 skills, 11 commands and 3 guardrail hooks, measured by 6 synthetic fixtures with 28 planted issues. More platforms and agents are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 4 in progress.** 10 agents, 29 skills, 11 commands and 3 guardrail hooks, measured by 6 synthetic fixtures with 28 planted issues. More agents and fixtures are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -27,9 +27,9 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 
 | Area | Covered |
 |---|---|
-| Platforms | Databricks, Google Cloud (BigQuery), Snowflake |
+| Platforms | Databricks, Google Cloud (BigQuery), Snowflake, Microsoft Fabric, AWS (S3, Glue, Athena, Redshift) |
 | Architecture | Medallion and its variants, data products / data mesh, layers and environments |
-| Data modeling | Kimball (star, snowflake), one big table, Data Vault 2.0, normalized |
+| Data modeling | Kimball (star, snowflake), one big table, Data Vault 2.0, normalized, semantic layer and metrics |
 | Transformation | dbt (layers, incremental, snapshots, macros, tests, contracts, troubleshooting), SQL, PySpark |
 | Orchestration | Airflow (open source, Astronomer, Cloud Composer), Databricks Lakeflow Jobs, dependencies and lineage |
 | Data quality | Profiling, validations, join integrity, reconciliation, data contracts |
@@ -74,11 +74,11 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Group | Skills |
 |---|---|
 | Method | `working-method`, `project-context` |
-| Architecture & modeling | `medallion-architecture`, `dimensional-modeling`, `data-vault-modeling`, `data-products` |
+| Architecture & modeling | `medallion-architecture`, `dimensional-modeling`, `data-vault-modeling`, `data-products`, `semantic-layer` |
 | Engineering | `incremental-loading`, `join-integrity`, `data-quality-checks` |
 | dbt | `dbt-project-structure`, `dbt-macros`, `dbt-troubleshooting` |
 | Orchestration | `airflow-dag-patterns`, `lineage-and-dependencies` |
-| Platforms | `platform-equivalents`, `bigquery-patterns`, `unity-catalog-permissions`, `databricks-asset-bundles`, `azure-devops-yaml-pipelines` |
+| Platforms | `platform-equivalents`, `bigquery-patterns`, `snowflake-patterns`, `microsoft-fabric`, `aws-data-platform`, `unity-catalog-permissions`, `databricks-asset-bundles`, `azure-devops-yaml-pipelines` |
 | Operations | `databricks-troubleshooting`, `log-analysis`, `incident-management`, `environment-comparison`, `release-management` |
 | Communication | `technical-communication` |
 

@@ -31,7 +31,8 @@
 ## Phase 4: More coverage (in progress)
 - Fixtures for the agents without one yet: `data-architect`, `platform-engineer`, `dataops-sre`, `tech-writer`
 - Agents: `spark-performance-tuner`, `finops-optimizer`, `streaming-engineer`
-- Skills: Snowflake patterns, Microsoft Fabric, AWS (Glue, Redshift, Athena), semantic layer, streaming
+- ✅ Skills: `snowflake-patterns`, `microsoft-fabric`, `aws-data-platform` (S3, Glue, Athena, Redshift, Lake Formation), `semantic-layer`; Fabric and AWS added to `platform-equivalents`
+- Skills: streaming, Spark performance tuning and cost optimization (with the new agents)
 - ✅ Hooks: production guard for destructive SQL and commands, secret detection, `ruff`/`sqlfluff` after edits
 
 ## Phase 5: Real-world pilot and launch
