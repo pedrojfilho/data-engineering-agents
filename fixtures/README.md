@@ -42,7 +42,8 @@ How a run is scored:
 
 - A finding **matches** an issue when it points to the same file (one of its files, if the issue lists several; or names no file) and its text matches one of the issue's `match` patterns. Each finding matches at most one issue and each issue at most one finding.
 - **Recall** = matched issues / planted issues.
-- A **false positive** is a finding that matches no issue and no `allowed_findings` entry. Flagging a decoy is a false positive.
+- A **duplicate** is a finding whose title names an issue already matched by another finding (the same problem reported once per file, or split in two). Duplicates are listed but are not false positives.
+- A **false positive** is a finding that matches no issue, is not a duplicate and matches no `allowed_findings` entry. Flagging a decoy is a false positive.
 - A run **passes** with recall ≥ 80% and at most 2 false positives.
 
 ## Rules for writing a fixture

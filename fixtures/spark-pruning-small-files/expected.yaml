@@ -78,6 +78,12 @@ allowed_findings:
     match: ['optimize', 'z-?order', 'liquid clustering', 'auto ?compaction', 'optimized writes?']
   - id: time-zone
     match: ['time ?zone']
+  - id: sessions-across-midnight
+    match: ['midnight', 'cross(es|ing)? (the )?day']
+  - id: unstable-session-id
+    match: ['session_id.{0,60}(unstable|stable|deterministic|renumber)']
+  - id: parameter-validation
+    match: ['(no |not )?validat\w* (of )?(the )?(job )?(parameters|arguments|inputs?)', '(parameters|arguments) (are )?not validated']
 decoys:
   - file: jobs/device_sessions.py
     note: The broadcast of dim_app_version (about 900 rows) is correct.

@@ -90,6 +90,10 @@ allowed_findings:
     match: ['auto ?loader', 'all (the )?files', 'every file', 'copy into', 'mrr_daily']
   - id: rightsizing-to-verify
     match: ['right[- ]?siz', 'utili[sz]ation']
+  - id: dedup-tie-break
+    match: ['tie-?break', '\bties?\b']
+  - id: dev-copy-of-cluster
+    match: ['dev (deploys?|target|copy).{0,80}cluster', 'cluster.{0,80}(dev target|dev copy|every target)']
 decoys:
   - file: resources/jobs.yml
     note: app_events_daily runs once a night on a job cluster with spot instances and on-demand fallback, which is the right choice.

@@ -2,7 +2,7 @@
 
 - PR: 512, merged on 2026-11-24.
 - Deployed to QA on 2026-11-25.
-- PROD deployment planned for 2026-12-02 (Tuesday), waiting for approval by the data product owner.
+- PROD deployment planned for 2026-12-01 (Tuesday), waiting for approval by the data product owner.
 
 ## Changes
 1. New column `discount_amount` in `gold.fct_sales_orders`.

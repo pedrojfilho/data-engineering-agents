@@ -63,7 +63,8 @@ issues:
       sales_orders_gold produces gold.sales.fct_orders, used by sales dashboards and finance, with owner
       "tbd" and no freshness SLA, although every gold table must have an owner team and an SLA.
     match:
-      - 'owner'
+      - '(no|without|missing|lacks?|unassigned) (an? )?(named )?owner'
+      - 'owner.{0,30}(tbd|missing|unassigned)'
       - '\btbd\b'
       - '\bsla\b'
       - 'freshness'
@@ -80,6 +81,8 @@ allowed_findings:
     match: ['lineage', 'data contract', 'catalog', 'documentation']
   - id: environments
     match: ['environment', '\bdev\b', '\bqa\b']
+  - id: finance-dataset-mixes-sources
+    match: ['fct_revenue.{0,80}fct_orders', 'fct_orders.{0,80}fct_revenue']
 decoys:
   - file: bi/datasets.yml
     note: The Finance Revenue dataset reading gold.sales.fct_orders is allowed; domains may read each other's gold.

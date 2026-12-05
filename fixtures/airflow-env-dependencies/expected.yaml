@@ -61,6 +61,14 @@ allowed_findings:
     match: ['timezone', '\butc\b', 'pendulum']
   - id: dag-tests
     match: ['dagbag', 'integrity test', 'unit test']
+  - id: bundle-paths
+    match: ['bundle root', 'outside (of )?the bundle', 'sync\.paths']
+  - id: task-timeouts
+    match: ['execution_timeout', 'timeout_seconds']
+  - id: prod-target-identity
+    match: ['run_as', 'root_path']
+  - id: deferrable-operator
+    match: ['deferrable', 'worker slots?']
 decoys:
   - file: dags/finance_daily.py
     note: Building the job name from DEPLOYMENT_ENV matches the bundle naming and is correct.

@@ -13,7 +13,8 @@ issues:
       CONCAT returns NULL when country_code is NULL (about 2% of customers), so the hash key is NULL;
       the standard replaces NULL parts with an empty string (COALESCE / IFNULL).
     match:
-      - 'null'
+      - 'null.{0,40}(hash|key|part|concat)'
+      - '(hash|key|concat).{0,40}null'
       - 'coalesce'
       - 'ifnull'
   - id: databricks-wrong-delimiter
@@ -69,6 +70,10 @@ allowed_findings:
     match: ['sha-?(1|256)', 'collision']
   - id: hash-difference-summary
     match: ['(hash|keys?).{0,40}(differ|mismatch|not (be )?identical|different)']
+  - id: distinct-before-normalising
+    match: ['distinct.{0,80}(raw|normali[sz]|trim|hash key)']
+  - id: missing-business-key
+    match: ['(null|blank|empty|missing) customer_number', 'customer_number.{0,40}(null|blank|empty|missing|rejected)']
 decoys:
   - file: bigquery/hub_customer.sql
     note: TO_HEX(MD5(...)) returns a lowercase hexadecimal string, the same format as md5() on Databricks.
