@@ -2,9 +2,9 @@
 
 **A team of AI agents, skills and guardrails for Data Engineering.**
 
-Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
+Plug a senior data team into your AI coding assistant: an architect, a data modeler, senior data engineers, a dbt engineer, an orchestration engineer, a data quality engineer, a governance & security specialist, a platform engineer, a Spark performance tuner, a FinOps optimizer, a streaming engineer, a DataOps / SRE engineer and a technical writer. They help you design, build, review, operate and debug **pipelines, ETL/ELT, data models, data quality, orchestration, permissions, releases, incidents, performance and cost**, on the platform you actually use, and write the tickets, PR descriptions and reports about it.
 
-> 🚧 **Status: Phase 4 in progress.** 10 agents, 29 skills, 11 commands and 3 guardrail hooks, measured by 6 synthetic fixtures with 28 planted issues. More agents and fixtures are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
+> 🚧 **Status: Phase 4 in progress.** 13 agents, 32 skills, 12 commands and 3 guardrail hooks, measured by 9 synthetic fixtures with 44 planted issues. Fixtures for the remaining agents are next; see the [roadmap](docs/ROADMAP.md). Contributions are welcome!
 
 ## Why
 
@@ -31,11 +31,13 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Architecture | Medallion and its variants, data products / data mesh, layers and environments |
 | Data modeling | Kimball (star, snowflake), one big table, Data Vault 2.0, normalized, semantic layer and metrics |
 | Transformation | dbt (layers, incremental, snapshots, macros, tests, contracts, troubleshooting), SQL, PySpark |
+| Streaming | Spark Structured Streaming, Auto Loader, Kafka, Kinesis, Pub/Sub, checkpoints, watermarks, idempotent sinks |
 | Orchestration | Airflow (open source, Astronomer, Cloud Composer), Databricks Lakeflow Jobs, dependencies and lineage |
 | Data quality | Profiling, validations, join integrity, reconciliation, data contracts |
 | Governance | Unity Catalog, BigQuery IAM, Snowflake RBAC, PII, secrets, access errors |
 | Delivery | Databricks Asset Bundles, Terraform, Azure DevOps, GitHub Actions, Cloud Build, release plans and rollback |
 | Operations | Troubleshooting from errors and logs (Databricks, Airflow, Log Analytics KQL, Cloud Logging), incidents, QA vs PROD comparison, automation of recurring checks |
+| Performance & cost | Spark tuning (skew, spill, shuffles, pruning, small files), warehouse sizing, FinOps (billing data, waste, tags, budgets) |
 | Communication | Ticket comments, PR descriptions, deployment notices, reports and status updates in English, Portuguese (Portugal) or Portuguese (Brazil) |
 
 ## Agents
@@ -51,6 +53,9 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | `governance-security` | Least privilege, service identities, PII, secrets, diagnosing access errors |
 | `platform-engineer` | Infrastructure as code, bundles, CI/CD, environment promotion, compute sizing |
 | `dataops-sre` | Investigates failures from errors, stack traces and logs; incidents; QA vs PROD differences; automation of operational work |
+| `spark-performance-tuner` | Slow or out-of-memory Spark jobs: skew, spill, shuffles, broadcasts, pruning, small files, cluster sizing |
+| `finops-optimizer` | Where the money goes and how to spend less: idle compute, schedules, full rebuilds, tags, budgets |
+| `streaming-engineer` | Streaming pipelines: checkpoints, watermarks and state, triggers, idempotent sinks, lag |
 | `tech-writer` | Ticket comments, PR descriptions, deployment notices, reports and status updates, in English or Portuguese |
 
 ## Commands
@@ -67,6 +72,7 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | `/de-investigate [problem]` | Routes a failure to the right agent; hypotheses, root cause, fix, validation and ticket comment |
 | `/de-compare-envs [tables] [env A] [env B]` | Schema, freshness, rows per day, keys and history between environments, with a report |
 | `/de-release-checklist [branch or PR] [env]` | Deployment order, QA validation, post-deployment checks, rollback and communication |
+| `/de-optimize [scope] [goal]` | Performance and cost review with actions ranked by gain, effort and risk |
 | `/de-write [type] [language] [notes]` | Ticket comments, PR descriptions, notices and reports, ready to paste |
 
 ## Skills
@@ -80,6 +86,7 @@ And they **never invent your project's conventions**. They read a `DATA_PLATFORM
 | Orchestration | `airflow-dag-patterns`, `lineage-and-dependencies` |
 | Platforms | `platform-equivalents`, `bigquery-patterns`, `snowflake-patterns`, `microsoft-fabric`, `aws-data-platform`, `unity-catalog-permissions`, `databricks-asset-bundles`, `azure-devops-yaml-pipelines` |
 | Operations | `databricks-troubleshooting`, `log-analysis`, `incident-management`, `environment-comparison`, `release-management` |
+| Performance, cost & streaming | `spark-performance-tuning`, `cost-optimization`, `streaming-patterns` |
 | Communication | `technical-communication` |
 
 ## Guardrails
