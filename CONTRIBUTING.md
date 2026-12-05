@@ -60,6 +60,12 @@ Thanks for helping data engineers work better with AI agents!
 2. A hook reads the event as JSON on stdin, answers with JSON on stdout and always exits 0. It must never break a session: ignore input it does not understand and skip when a tool it needs is missing.
 3. Give it an environment variable to turn it off, document it in [`hooks/README.md`](hooks/README.md) and test it in `tests/test_hooks.py`. Never write realistic credentials in tests: assemble fake values at run time, or the secret scan will (rightly) fail.
 
+## Adding a rule
+
+1. Create `rules/<rule-name>.md` with a `# ` title. Add `paths:` frontmatter with globs only when the rule is about certain files (SQL, Python, dbt); without it, the rule loads in every session, so keep it short.
+2. Write conventions a team can adopt or change, not facts about a project, and keep them consistent with the skills that cover the same topic.
+3. List it in the table of [`rules/README.md`](rules/README.md); the structure validator checks the frontmatter, the title and the listing.
+
 ## Before opening a PR
 
 ```bash
