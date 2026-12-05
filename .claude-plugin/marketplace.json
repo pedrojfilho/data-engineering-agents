@@ -1,0 +1,14 @@
+{
+  "name": "data-engineering-agents",
+  "owner": {
+    "name": "Pedro Filho",
+    "url": "https://github.com/pedrojfilho"
+  },
+  "plugins": [
+    {
+      "name": "data-engineering-agents",
+      "source": "./",
+      "description": "A team of AI agents, skills and guardrails for Data Engineering."
+    }
+  ]
+}
