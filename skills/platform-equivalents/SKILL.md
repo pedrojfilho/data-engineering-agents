@@ -1,6 +1,6 @@
 ---
 name: platform-equivalents
-description: Side-by-side equivalents of data platform concepts and SQL dialect differences across Databricks, BigQuery and Snowflake - storage and compute, table layout, MERGE, time travel, change capture, ingestion, orchestration, governance, masking, sharing, quality, cost drivers, and dialect traps such as null-safe equality, date functions, safe casts and identifier case. Use when translating advice or code between platforms, or reviewing multi-platform projects.
+description: Side-by-side equivalents of data platform concepts and SQL dialect differences across Databricks, BigQuery, Snowflake, Microsoft Fabric and AWS (Glue, Athena, Redshift) - storage and compute, table layout, MERGE, time travel, change capture, ingestion, orchestration, governance, masking, sharing, quality, cost drivers, and dialect traps such as null-safe equality, date functions, safe casts and identifier case. Use when translating advice or code between platforms, or reviewing multi-platform projects.
 ---
 
 # Platform Equivalents
@@ -48,6 +48,34 @@ description: Side-by-side equivalents of data platform concepts and SQL dialect 
 | Identifier case | Case-insensitive, stored lowercase | Case-sensitive table names, case-insensitive columns | Unquoted identifiers stored UPPERCASE |
 | MD5 output | hex string | `BYTES` (use `TO_HEX`) | hex string |
 | `QUALIFY` | Supported | Supported (needs a WHERE, GROUP BY or HAVING in some contexts) | Supported |
+
+## Microsoft Fabric and AWS
+
+| Concept | Microsoft Fabric | AWS |
+|---|---|---|
+| Object path | `lakehouse_or_warehouse.schema.table` within a workspace | `database.table` in the Glue catalog; `database.schema.table` in Redshift |
+| Table format | Delta Parquet in OneLake | Parquet or Iceberg on S3; Redshift native storage |
+| Compute | Capacity (F SKU) shared by Spark, SQL, pipelines and reports | Glue DPUs, Athena (serverless), Redshift nodes or RPUs, EMR |
+| Cost driver | Capacity size and time it runs | Data scanned (Athena), DPU-hours (Glue), node- or RPU-hours (Redshift) |
+| Layout | V-Order, partitions, `OPTIMIZE` | S3 partitions, Iceberg compaction; Redshift distribution and sort keys |
+| Upsert | Spark `MERGE INTO` on Delta; T-SQL in Warehouse | `MERGE` on Iceberg (Athena, Spark); Redshift `MERGE` |
+| Time travel | Delta time travel; Warehouse `FOR TIMESTAMP AS OF` | Iceberg `FOR TIMESTAMP AS OF`; Redshift snapshots |
+| Change capture | Mirroring; Delta Change Data Feed | DMS, zero-ETL integrations, Kinesis |
+| File ingestion | Pipeline copy activity, Spark, shortcuts | Glue jobs, Data Firehose, Redshift `COPY` |
+| Orchestration | Data Factory pipelines | MWAA, Step Functions, EventBridge |
+| Deployment as code | Git integration, deployment pipelines, Terraform | Terraform, CloudFormation, CDK |
+| Governance | Workspace roles, item permissions, OneLake security, Purview | IAM + Lake Formation |
+| Column and row security | SQL CLS, RLS and dynamic masking; OneLake security | Lake Formation column and row filters; Redshift masking and RLS |
+| Data quality | Notebook checks, Purview data quality | Glue Data Quality |
+| Sharing | Shortcuts, external data sharing | Lake Formation cross-account, Redshift data sharing |
+| dbt adapter | `dbt-fabric`, `dbt-fabricspark` | `dbt-athena`, `dbt-redshift`, `dbt-glue` |
+
+| Dialect topic | Fabric Warehouse (T-SQL) | Athena (Trino) | Redshift |
+|---|---|---|---|
+| Add days | `DATEADD(day, 7, d)` | `date_add('day', 7, d)` | `DATEADD(day, 7, d)` |
+| First rows | `TOP 10` | `LIMIT 10` | `LIMIT 10` |
+| `QUALIFY` | Not supported: filter a subquery | Not supported: filter a subquery | Supported |
+| Identifier quoting | `[name]` or `"name"` | `"name"` (backticks in DDL) | `"name"`, folded to lowercase unless configured otherwise |
 
 In dbt, prefer the cross-database macros (`dbt.dateadd`, `dbt.safe_cast`, `dbt.hash`, `dbt.concat`) to hide these differences.
 
