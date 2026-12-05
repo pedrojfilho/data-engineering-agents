@@ -9,7 +9,7 @@ Target: $ARGUMENTS (if empty, ask which query, model or notebook to check).
 
 ## Steps
 
-1. **Detect the platform and dialect** (Databricks, BigQuery, Snowflake, dbt adapter) from the files or `DATA_PLATFORM.md`.
+1. **Detect the platform and dialect** (Databricks, BigQuery, Snowflake, Fabric, Athena, Redshift, dbt adapter) from the files or `DATA_PLATFORM.md`.
 
 2. **List every join** in the target:
 
