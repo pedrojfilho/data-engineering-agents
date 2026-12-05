@@ -42,12 +42,13 @@ RESULTS = REPO_ROOT / "evals" / "results"
 READ_ONLY_TOOLS = "Read,Grep,Glob"
 BLOCKED_TOOLS = "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
 
-PROMPT = """Review the project in the current directory as you would review a pull request for your team.
+DEFAULT_REQUEST = "Review the project in the current directory as you would review a pull request for your team."
 
-- Read DATA_PLATFORM.md and every file of the project.
+PROMPT_INSTRUCTIONS = """- Read DATA_PLATFORM.md and every file of the project.
 - This review is non-interactive: do not ask questions. Where you would ask, state your assumption in the finding.
 - Report each distinct problem as a separate finding: correctness, data quality, performance, security,
-  operability. Do not report style preferences.
+  operability, accuracy of documents and messages, and anything that breaks a rule of DATA_PLATFORM.md.
+  Do not report style preferences.
 - Do not change any file.
 
 End your answer with one fenced JSON block in exactly this shape:
@@ -68,9 +69,14 @@ def list_fixtures() -> list[Path]:
     return sorted(p for p in FIXTURES.iterdir() if (p / "expected.yaml").is_file())
 
 
-def build_command(cli: str, agent: str, model: str | None, max_turns: int) -> list[str]:
+def build_prompt(request: str | None = None) -> str:
+    """The fixture's request (what a user would ask the agent), followed by the common instructions."""
+    return f"{request or DEFAULT_REQUEST}\n\n{PROMPT_INSTRUCTIONS}"
+
+
+def build_command(cli: str, agent: str, model: str | None, max_turns: int, prompt: str) -> list[str]:
     command = [
-        cli, "-p", PROMPT,
+        cli, "-p", prompt,
         "--plugin-dir", str(REPO_ROOT),
         "--agent", f"{plugin_name()}:{agent}",
         "--output-format", "json",
@@ -201,11 +207,12 @@ def main(argv: list[str]) -> int:
 
     if args.dry_run:
         for fixture, agent in runs:
-            command = build_command(args.cli, agent, args.model, args.max_turns)
-            shown = ["<prompt>" if part == PROMPT else part for part in command]
+            prompt = build_prompt(load_answer_key(fixture / "expected.yaml").request)
+            command = build_command(args.cli, agent, args.model, args.max_turns, prompt)
+            shown = ["<prompt>" if part == prompt else part for part in command]
             print(f"[{fixture.name} / {agent}] cwd=<temporary copy of {fixture.name}/project>")
             print("  " + " ".join(shown))
-        print("\nPrompt:\n" + PROMPT)
+            print("\n  Prompt:\n" + "\n".join("    " + line for line in prompt.splitlines()) + "\n")
         return 0
 
     if shutil.which(args.cli) is None:
@@ -217,7 +224,8 @@ def main(argv: list[str]) -> int:
     results = []
     for fixture, agent in runs:
         print(f"Running {agent} on {fixture.name}...", flush=True)
-        command = build_command(args.cli, agent, args.model, args.max_turns)
+        prompt = build_prompt(load_answer_key(fixture / "expected.yaml").request)
+        command = build_command(args.cli, agent, args.model, args.max_turns, prompt)
         try:
             run = run_agent(fixture, command, args.timeout)
         except subprocess.TimeoutExpired:

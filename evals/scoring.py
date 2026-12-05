@@ -25,10 +25,15 @@ _TEXT_FIELDS = ("title", "description", "evidence", "recommendation", "fix", "im
 @dataclass
 class Issue:
     id: str
-    file: str
+    file: str | list[str]
     severity: str
     summary: str
     patterns: list[re.Pattern[str]]
+
+    @property
+    def files(self) -> list[str]:
+        """The files where the issue can be reported (one, or several when it shows in more than one)."""
+        return [self.file] if isinstance(self.file, str) else list(self.file)
 
 
 @dataclass
@@ -37,6 +42,7 @@ class AnswerKey:
     agents: list[str]
     issues: list[Issue]
     allowed: list[tuple[str, list[re.Pattern[str]]]] = field(default_factory=list)
+    request: str | None = None
 
 
 def compile_patterns(patterns: list[str]) -> list[re.Pattern[str]]:
@@ -59,7 +65,9 @@ def load_answer_key(path: Path) -> AnswerKey:
         (item["id"], compile_patterns(item["match"]))
         for item in data.get("allowed_findings") or []
     ]
-    return AnswerKey(fixture=data["fixture"], agents=list(data["agents"]), issues=issues, allowed=allowed)
+    request = " ".join(str(data["request"]).split()) if data.get("request") else None
+    return AnswerKey(fixture=data["fixture"], agents=list(data["agents"]), issues=issues, allowed=allowed,
+                     request=request)
 
 
 def extract_findings(text: str) -> list[dict[str, Any]]:
@@ -98,17 +106,20 @@ def _normalize_path(value: str) -> str:
 
 
 def same_file(finding: dict[str, Any], issue: Issue) -> bool:
-    """True when the finding names no file, or a path that ends with the issue's file."""
+    """True when the finding names no file, or a path that ends with one of the issue's files."""
     reported = finding.get("file")
     if not reported:
         return True
     reported_path = _normalize_path(str(reported))
-    expected_path = _normalize_path(issue.file)
-    return (
-        reported_path == expected_path
-        or reported_path.endswith("/" + expected_path)
-        or expected_path.endswith("/" + reported_path)
-    )
+    for expected in issue.files:
+        expected_path = _normalize_path(expected)
+        if (
+            reported_path == expected_path
+            or reported_path.endswith("/" + expected_path)
+            or expected_path.endswith("/" + reported_path)
+        ):
+            return True
+    return False
 
 
 def matches_issue(finding: dict[str, Any], issue: Issue) -> bool:
