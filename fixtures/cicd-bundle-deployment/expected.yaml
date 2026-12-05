@@ -53,7 +53,7 @@ issues:
     match:
       - 'bundle validate'
       - 'pytest'
-      - '(unit )?tests'
+      - '(no|without|missing|skips?|never runs?) (the )?(unit )?tests'
       - 'validat'
   - id: prod-in-development-mode
     file: databricks.yml
@@ -86,6 +86,8 @@ allowed_findings:
     match: ['artifact', 'wheel', 'rebuild']
   - id: rollback
     match: ['rollback', 'roll back']
+  - id: job-timeout-and-retries
+    match: ['timeout_seconds', 'no timeout', 'max_retries']
 decoys:
   - file: azure-pipelines.yml
     note: The QA stage is a deployment job on the databricks-qa environment, as it should be.

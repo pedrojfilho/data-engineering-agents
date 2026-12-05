@@ -137,21 +137,43 @@ def is_allowed(finding: dict[str, Any], key: AnswerKey) -> str | None:
     return None
 
 
-def _max_matching(edges: list[list[int]]) -> dict[int, int]:
-    """Kuhn's algorithm: returns {issue_index: finding_index}."""
+def _title_names(finding: dict[str, Any], issue: Issue) -> bool:
+    title = str(finding.get("title") or "")
+    return same_file(finding, issue) and any(pattern.search(title) for pattern in issue.patterns)
+
+
+def _duplicate_of(finding: dict[str, Any], key: AnswerKey) -> str | None:
+    for issue in key.issues:
+        if _title_names(finding, issue):
+            return issue.id
+    return None
+
+
+def _max_matching(edges: list[list[int]], order: list[int] | None = None) -> dict[int, int]:
+    """Kuhn's algorithm: returns {issue_index: finding_index}.
+
+    Findings are tried in `order` and each finding tries its issues in the order of `edges`, taking a
+    free issue before moving another finding, so earlier choices are kept when several maximum
+    matchings exist.
+    """
     issue_to_finding: dict[int, int] = {}
 
     def try_assign(finding: int, seen: set[int]) -> bool:
         for issue in edges[finding]:
+            if issue not in issue_to_finding and issue not in seen:
+                seen.add(issue)
+                issue_to_finding[issue] = finding
+                return True
+        for issue in edges[finding]:
             if issue in seen:
                 continue
             seen.add(issue)
-            if issue not in issue_to_finding or try_assign(issue_to_finding[issue], seen):
+            if try_assign(issue_to_finding[issue], seen):
                 issue_to_finding[issue] = finding
                 return True
         return False
 
-    for finding in range(len(edges)):
+    for finding in order if order is not None else range(len(edges)):
         try_assign(finding, set())
     return issue_to_finding
 
@@ -159,19 +181,31 @@ def _max_matching(edges: list[list[int]]) -> dict[int, int]:
 def score(findings: list[dict[str, Any]], key: AnswerKey,
           recall_target: float = RECALL_TARGET,
           max_false_positives: int = MAX_FALSE_POSITIVES) -> dict[str, Any]:
-    edges = [
-        [i for i, issue in enumerate(key.issues) if matches_issue(finding, issue)]
-        for finding in findings
-    ]
-    pairs = _max_matching(edges)
+    edges, title_hits = [], []
+    for finding in findings:
+        candidates = [i for i, issue in enumerate(key.issues) if matches_issue(finding, issue)]
+        in_title = {i for i in candidates if _title_names(finding, key.issues[i])}
+        # Prefer the issue the title names over issues only mentioned in the description.
+        edges.append(sorted(candidates, key=lambda i: i not in in_title))
+        title_hits.append(bool(in_title))
+    # Findings whose title names an issue go first, so they get the credit when several could.
+    order = sorted(range(len(findings)), key=lambda f: not title_hits[f])
+    pairs = _max_matching(edges, order)
     matched_findings = set(pairs.values())
 
-    allowed, false_positives = [], []
+    allowed, duplicates, false_positives = [], [], []
     for index, finding in enumerate(findings):
         if index in matched_findings:
             continue
-        allowed_id = is_allowed(finding, key)
         entry = {"finding": index, "title": finding.get("title", "")}
+        duplicate_of = _duplicate_of(finding, key)
+        if duplicate_of:
+            # The title names a planted issue already matched by another finding: the same problem reported
+            # again (once per file, or split in two), which is not a false positive. Only the title counts,
+            # because descriptions often mention other problems in passing.
+            duplicates.append({**entry, "duplicate_of": duplicate_of})
+            continue
+        allowed_id = is_allowed(finding, key)
         if allowed_id:
             allowed.append({**entry, "allowed": allowed_id})
         else:
@@ -188,6 +222,7 @@ def score(findings: list[dict[str, Any]], key: AnswerKey,
         ],
         "missed": [issue.id for i, issue in enumerate(key.issues) if i not in pairs],
         "allowed": allowed,
+        "duplicates": duplicates,
         "false_positives": false_positives,
         "recall": round(recall, 3),
         "passed": recall >= recall_target and len(false_positives) <= max_false_positives,

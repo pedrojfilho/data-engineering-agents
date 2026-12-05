@@ -6,7 +6,7 @@ description: >
   personal data and the wrong language variant.
 request: >
   Check the two drafts in drafts/ against the release notes, the QA validation and the investigation
-  notes in the current directory before they are sent, and report every problem you find.
+  notes in the current directory before they are sent, and report the problems in the drafts.
 agents:
   - tech-writer
 issues:
@@ -15,15 +15,15 @@ issues:
     severity: high
     summary: >
       The notice says release 3.4.0 was published in production today (25/11), but on 25/11 it only went
-      to QA; PROD is planned for 2026-12-02 and is still waiting for approval.
+      to QA; PROD is planned for 2026-12-01 and is still waiting for approval.
     match:
       - '25/11'
       - 'still in qa'
       - 'only (deployed |available )?(to |in )?qa'
       - 'not (yet )?(deployed |published )?(to |in )?(prod|production)'
       - '(pending|waiting for) approval'
-      - '2026-12-02'
-      - '0?2/12'
+      - '2026-12-01'
+      - '(?<![0-9])0?1/12'
       - 'december'
   - id: notice-missing-net-revenue-change
     file: drafts/prod_deployment_notice_pt.md
@@ -113,6 +113,8 @@ allowed_findings:
     match: ['86 ?619', '4 ?725 ?710', '4 ?812 ?330']
   - id: greeting-and-tone
     match: ['prezados', 'greeting', 'tone']
+  - id: proposal-shown-as-agreed
+    match: ['propos(al|ed).{0,60}(agreed|committed|decided|confirmed)', 'presented as (an? )?(agreed|committed|decided)']
 decoys:
   - file: drafts/prod_deployment_notice_pt.md
     note: The row count (18 402 771, equal in QA and PROD) and the deprecation of dim_store_legacy in 3.6.0 are correct.

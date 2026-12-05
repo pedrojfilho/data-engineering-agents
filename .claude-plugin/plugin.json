@@ -1,6 +1,6 @@
 {
   "name": "data-engineering-agents",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A team of AI agents, skills and guardrails for Data Engineering on Databricks, BigQuery, Snowflake, Microsoft Fabric and AWS: architecture, data modeling, pipelines and ETL/ELT, dbt, orchestration and lineage, data quality, permissions, CI/CD and releases, troubleshooting and incidents, Spark performance, streaming, cost (FinOps), and technical communication.",
   "author": {
     "name": "Pedro Filho",

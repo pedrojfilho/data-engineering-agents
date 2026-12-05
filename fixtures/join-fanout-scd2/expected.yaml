@@ -55,6 +55,12 @@ allowed_findings:
     match: ['unknown member', 'null segment', 'segment.{0,30}null', 'category.{0,30}null']
   - id: full-rebuild
     match: ['create or replace', 'full rebuild', 'incremental']
+  - id: allocation-to-category
+    match: ['allocat']
+  - id: non-additive-counts
+    match: ['additive']
+  - id: missing-amounts-as-null
+    match: ['coalesce', 'null instead of (0|zero)']
 decoys:
   - file: models/gold/fct_daily_revenue.sql
     note: The join with dim_product on product_id is correct (one row per product_id).

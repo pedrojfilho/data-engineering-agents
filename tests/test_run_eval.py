@@ -1,11 +1,13 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "evals"))
 
-from run_eval import DEFAULT_REQUEST, build_command, build_prompt  # noqa: E402
+from run_eval import DEFAULT_REQUEST, build_command, build_prompt, rescore, summary_text  # noqa: E402
 from scoring import load_answer_key  # noqa: E402
 
 
@@ -31,6 +33,49 @@ class BuildPromptTest(unittest.TestCase):
                 request = load_answer_key(key_path).request
                 prompt = build_prompt(request)
                 self.assertTrue(prompt.startswith(request or DEFAULT_REQUEST))
+
+
+class SummaryTest(unittest.TestCase):
+    def test_summary_totals_recall_passes_and_cost(self):
+        passed = {"recall": 1.0, "missed": [], "false_positives": [], "passed": True,
+                  "matched": {"a": 0, "b": 1}, "issues": 2}
+        failed = {"recall": 0.5, "missed": ["d"], "false_positives": [{"title": "x"}] * 3, "passed": False,
+                  "matched": {"c": 0}, "issues": 2}
+        results = [
+            {"fixture": "f1", "agent": "a1", "model": "sonnet", "score": passed, "cost_usd": 0.5, "duration_s": 60},
+            {"fixture": "f2", "agent": "a2", "model": "sonnet", "score": failed, "cost_usd": 0.25, "duration_s": 30},
+            {"fixture": "f3", "agent": "a3", "model": "sonnet", "score": None, "error": "timeout after 900s"},
+        ]
+        text = summary_text(results)
+        self.assertIn("Model: sonnet", text)
+        self.assertIn("| f1 | a1 | 100% | - | 0 | 0 | pass | 0.50 | 60 |", text)
+        self.assertIn("| f2 | a2 | 50% | d | 3 | 0 | fail | 0.25 | 30 |", text)
+        self.assertIn("error: timeout after 900s", text)
+        self.assertIn("Overall recall: 3/4 (75%); false positives: 3; runs passed: 1/3", text)
+        self.assertIn("Total cost: 0.75 USD", text)
+
+
+class RescoreTest(unittest.TestCase):
+    def test_saved_answers_are_scored_with_the_current_keys(self):
+        key = load_answer_key(REPO_ROOT / "fixtures" / "join-fanout-scd2" / "expected.yaml")
+        findings = [{"file": issue.files[0], "title": issue.id, "description": issue.summary} for issue in key.issues]
+        answer = "Review done.\n\n```json\n" + json.dumps({"findings": findings}) + "\n```\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "old-run"
+            source.mkdir()
+            saved = {"fixture": "join-fanout-scd2", "agent": "data-modeler", "model": "sonnet",
+                     "answer": answer, "cost_usd": 0.1, "duration_s": 50, "score": {"recall": 0.0}}
+            (source / "join-fanout-scd2__data-modeler.json").write_text(json.dumps(saved), encoding="utf-8")
+            (source / "summary.md").write_text("old summary", encoding="utf-8")
+
+            folder, results = rescore(source, results_root=Path(tmp) / "results")
+
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0]["score"]["recall"], 1.0)
+            self.assertEqual(results[0]["rescored_from"], "old-run")
+            self.assertEqual(results[0]["cost_usd"], 0.1)
+            self.assertTrue((folder / "summary.md").is_file())
+            self.assertTrue((folder / "join-fanout-scd2__data-modeler.json").is_file())
 
 
 if __name__ == "__main__":

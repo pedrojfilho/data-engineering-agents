@@ -75,9 +75,10 @@ issues:
     file:
       - runbooks/customer_360.md
       - src/publish_snapshot.py
+      - incident/INC-2041.md
     severity: high
     summary: >
-      The runbook recovers by running the whole job again, but publish_snapshot appends without replacing
+      The runbook (and step 2 of the incident fix) recovers by running the whole job again, but publish_snapshot appends without replacing
       the date, so the rerun adds a second 2026-11-30 snapshot on top of the outdated one (duplicates);
       delete the bad rows first or make the write idempotent with replaceWhere on snapshot_date.
     match:
@@ -100,6 +101,15 @@ allowed_findings:
     match: ['run_date.{0,40}(empty|default)', 'default.{0,20}run_date']
   - id: retries
     match: ['retr(y|ies)']
+  - id: segment-only-changes
+    match: ['segment.{0,80}(never|miss|not (merged|picked|captured)|ignored|unchanged)']
+  - id: merge-source-uniqueness
+    match: ['(merge source|source rows?).{0,60}unique', 'unique.{0,40}(per|by) customer_id',
+            'one (source )?row per customer']
+  - id: shared-workspace-path
+    match: ['/Workspace/Shared', 'shared (workspace )?folder']
+  - id: changes-after-the-run
+    match: ['changes? (made |arriving )?after', 'after the 05:00 run', 'late(-arriving)? changes']
 decoys:
   - file: databricks.yml
     note: The catalog variable and run_as are set correctly for both targets.

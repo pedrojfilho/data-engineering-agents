@@ -23,7 +23,7 @@ issues:
       with a NULL key, which all land in the same partition; handle NULL keys separately or salt the key.
     match:
       - 'skew'
-      - 'guest'
+      - 'guest.{0,60}(skew|partition|null key)'
       - 'null (customer_id|keys?)'
       - 'customer_id.{0,40}null'
       - 'salt'
@@ -57,6 +57,14 @@ allowed_findings:
     match: ['data quality', 'expectation', 'row count']
   - id: logging
     match: ['logging', 'observability', 'metrics']
+  - id: returns-window-bounds
+    match: ['upper bound', 'unbounded', 'after run_date']
+  - id: parameter-validation
+    match: ['(no |not )?validat\w* (of )?(the )?(job )?(parameters|arguments|inputs?)', '(parameters|arguments) (are )?not validated']
+  - id: corrections-window-off-by-one
+    match: ['late (order )?corrections', 'off[- ]by[- ]one', 'run_date ?- ?(29|30)']
+  - id: null-segment
+    match: ['null segment', 'segment.{0,30}null']
 decoys:
   - file: jobs/daily_sales.py
     note: The broadcast join with dim_store (about 1,200 rows) is intended and correct.
